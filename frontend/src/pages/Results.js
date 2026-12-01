@@ -289,8 +289,10 @@ function UploadBlock({ file }) {
                 <span className="kpi-value" style={{ fontSize: '32px' }}>{best_match}</span>
               </div>
               <div className="kpi-mini">
-                <span className="kpi-label">OCR Precision</span>
-                <span className="kpi-value">99.98%</span>
+                <span className="kpi-label">Fields Detected</span>
+                <span className="kpi-value">
+  {fieldRows.filter(f => extracted_fields[f] && extracted_fields[f].trim()).length}/{fieldRows.length}
+</span>
               </div>
             </div>
           </div>
