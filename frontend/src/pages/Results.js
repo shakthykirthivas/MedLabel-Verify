@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useLocation, useSearchParams, useNavigate } from 'react-router-dom';
 import Navbar from '../components/Navbar';
 import './Results.css';
-
+import { API_URL } from '../config';
 const FULL_NAMES = { USA: 'United States', UK: 'United Kingdom', India: 'India', Japan: 'Japan' };
 
 const COUNTRY_REQUIREMENTS = {
@@ -232,7 +232,7 @@ function UploadBlock({ file }) {
   useEffect(() => {
     const form = new FormData();
     form.append('file', file);
-    fetch('https://medlabel-verify.onrender.com/upload', { method: 'POST', body: form })
+    fetch(`${API_URL}/upload`, { method: 'POST', body: form })
       .then(r => {
         if (!r.ok) throw new Error(`Server error: ${r.status} ${r.statusText}`);
         return r.json();
