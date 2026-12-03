@@ -3,6 +3,8 @@ compliance.py — Country-specific label requirements and compliance scoring
 Aligned with ISO 15223-1 symbol detection and frontend COUNTRY_REQUIREMENTS.
 """
 
+import re
+
 # ---------------------------------------------------------------------------
 # Required fields per country — must match frontend COUNTRY_REQUIREMENTS
 # ---------------------------------------------------------------------------
@@ -153,35 +155,35 @@ def score_all_countries(extracted_fields: dict) -> dict:
     return {country: score_compliance(extracted_fields, country) for country in COUNTRY_RULES}
 
 
-def best_match(scores: dict, extracted_fields: dict = None) -> str:
-    """Return the country with the highest compliance percentage, or priority rule."""
+def best_match(scores: dict, extracted_fields: dict = None, raw_text: str = None) -> str:
+    """Priority rules first; if no rule has any signal, fall back to the highest score."""
     if extracted_fields:
-        priority = classify_country_priority(extracted_fields)
+        priority = classify_country_priority(extracted_fields, raw_text)
         if priority:
             return priority
     return max(scores, key=lambda c: scores[c]["percentage"])
 
 
-def classify_country_priority(extracted_fields: dict) -> str:
-    """
-    Determine target country using the priority rules from the requirements doc:
-      1. UKCA present → UK
-      2. MAH or Japanese text → Japan
-      3. Manufacturing/Import License Number → India
-      4. Rx Only → USA
-      5. Default → USA
-    """
-    if extracted_fields.get("UKCA Mark"):
+def classify_country_priority(extracted_fields: dict, raw_text: str = None):
+    """Returns None when the label carries no country signal."""
+    f = extracted_fields
+    if f.get("UKCA Mark"):
         return "UK"
-    
-    manufacturer = str(extracted_fields.get("Manufacturer", "")).upper()
-    if extracted_fields.get("MAH") or "JAPAN" in manufacturer:
+    if f.get("UK Responsible Person"):
+        return "UK"
+    manufacturer = str(f.get("Manufacturer") or "").upper()
+    if f.get("MAH") or "JAPAN" in manufacturer or _has_japanese(raw_text):
         return "Japan"
-    lic = extracted_fields.get("License Numbers", "")
-    if lic and any(x in lic.upper() for x in ["CDSCO", "MFG", "IMP", "MDL", "MRP"]):
+    lic = str(f.get("License Numbers") or "")
+    if any(x in lic.upper() for x in ["CDSCO", "MFG", "IMP", "MDL", "MRP"]):
         return "India"
-    if extracted_fields.get("UK Responsible Person"):
-        return "UK"
-    if extracted_fields.get("Rx Only"):
+    if f.get("Rx Only"):
         return "USA"
-    return "USA"
+    if raw_text and re.search(r"\bJapan\b", raw_text, re.IGNORECASE):
+        return "Japan"
+    return None
+
+
+def _has_japanese(raw_text):
+    import ocr_engine
+    return ocr_engine.has_japanese_text(raw_text or "")

@@ -47,6 +47,7 @@ async def upload(file: UploadFile = File(...)):
                 "Device Name", "Manufacturer", "UDI", "Lot Number",
                 "Expiry Date", "Warnings", "Storage Conditions", "MAH",
                 "UK Responsible Person", "License Numbers", "Rx Only",
+                "UKCA Mark", "CE Mark",
             ]},
             "compliance": compliance.score_all_countries({}),
             "best_match": "USA"
@@ -57,7 +58,7 @@ async def upload(file: UploadFile = File(...)):
     logger.info("Parsed fields: %s", {k: (v[:60] + '...' if v and len(v) > 60 else v) for k, v in fields.items()})
 
     scores = compliance.score_all_countries(fields)
-    best = compliance.best_match(scores)
+    best = compliance.best_match(scores, fields, raw_text)
 
     return {
         "extracted_fields": fields,

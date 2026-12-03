@@ -45,6 +45,12 @@ def _locate_tesseract() -> str | None:
     return None
 
 
+# Use a project-local tessdata folder (<project>/tessdata) when present, so extra
+# languages such as Japanese work without admin rights or environment variables.
+_LOCAL_TESSDATA = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "tessdata"))
+if not os.environ.get("TESSDATA_PREFIX") and os.path.isdir(_LOCAL_TESSDATA):
+    os.environ["TESSDATA_PREFIX"] = _LOCAL_TESSDATA
+
 try:
     import pytesseract
     from PIL import Image, ImageFilter, ImageEnhance
@@ -91,7 +97,7 @@ def parse_fields(raw_text: str) -> dict:
         return {k: None for k in [
             "Device Name", "Manufacturer", "UDI", "Lot Number",
             "Expiry Date", "Warnings", "Storage Conditions", "MAH",
-            "UK Responsible Person", "License Numbers", "Rx Only",
+            "UK Responsible Person", "License Numbers", "Rx Only","UKCA Mark", "CE Mark",
         ]}
 
     # Normalise OCR noise but preserve newlines for boundary detection
@@ -145,6 +151,8 @@ def parse_fields(raw_text: str) -> dict:
         "UK Responsible Person": uk_rep,
         "License Numbers":       license_no,
         "Rx Only":               rx_only,
+        "UKCA Mark":             _extract_ukca(t),
+        "CE Mark":               _extract_ce(t),
     }
 
     return {k: (_clean_value(v) if isinstance(v, str) else None) for k, v in fields.items()}
@@ -508,12 +516,12 @@ def _extract_storage(t: str) -> str:
 
 def _extract_mah(t: str) -> str:
     """Extract Marketing Authorization Holder."""
-    mah = _f(t, r"(?:mah|marketing\s*auth(?:ori[sz]ation)?\s*holder)[:\-]?\s*(.+?)(?:\n|$)")
+    mah = _f(t, r"(?:\bmah\b|marketing\s*auth(?:ori[sz]ation)?\s*holder)[:\-]?\s*(.+?)(?:\n|$)")
     if mah:
         return mah
 
     # Japanese label patterns
-    mah = _f(t, r"(?:販売|製造|認証)[^\\n]*")
+    mah = _f(t, r"製造販売元[:：]?\s*([^\n]+)")
     if mah:
         return mah
 
@@ -528,14 +536,16 @@ def _extract_uk_rep(t: str) -> str:
     if uk_rep:
         return uk_rep
 
-    # 2. EC REP box — company name on same or next line
-    uk_rep = _f(t, r"EC\s*REP[:\-]?\s*([A-Z][A-Za-z][\w\s\.,\-&]{2,50})(?:\n|$)")
-    if uk_rep:
-        return uk_rep
-
-    uk_rep = _f(t, r"EC\s*REP\s*\n\s*([A-Z][A-Za-z][\w\s\.,\-&]{2,50})", multiline=True)
-    if uk_rep:
-        return uk_rep
+    # 2. "<Name> UK RP Ltd" style. "EC REP" is the EU rep and is NOT used here.
+    m = re.search(r"([A-Za-z][\w&\.]*[\-\s]UK[\s\-]*RP\b[^\n]{0,20})", t)
+    if m:
+        parts = [m.group(1).strip()]
+        pc = re.search(r"\b(?:[A-Z][A-Za-z]+\s*)?[A-Z]{1,2}\d{1,2}\s?\d[A-Z]{2}\b", t)
+        if pc:
+            parts.append(pc.group(0).strip())
+        if re.search(r"United\s*Kingdom", t, re.IGNORECASE):
+            parts.append("United Kingdom")
+        return ", ".join(parts)
 
     # 3. Authorised representative
     uk_rep = _f(t, r"(?:authoris(?:ed|ed)\s*representative)[:\-]?\s*(.+?)(?:\n|$)")
@@ -570,6 +580,11 @@ def _extract_uk_rep(t: str) -> str:
 
 def _extract_license(t: str) -> str:
     """Extract manufacturing/import license numbers."""
+
+    # Full Indian format first, whatever precedes it ("M.L - MFG/MD/2023/000124")
+    lic = _f(t, r"\b((?:MFG|IMP)\/[A-Z]{2,4}\/\d{4}\/\d{4,6})\b")
+    if lic:
+        return lic
 
     # Manufacturing license
     lic = _f(t, r"(?:mfg\.?\s*lic(?:ense|ence)?\.?\s*no\.?|manufacturing\s*licen[cs]e\s*(?:no\.?)?)[:\-]?\s*([A-Za-z0-9\/\-\.]{5,30})")
@@ -607,6 +622,40 @@ def _extract_license(t: str) -> str:
         return lic
 
     return None
+
+
+def _extract_ukca(t: str) -> str:
+    """UKCA mark, tolerant of OCR noise: 'UKCA', 'UK CA', 'UK\\nCA', 'UKCA 0120'."""
+    m = re.search(r"\bU\s*K\s*C\s*A\b(?:\s*\d{4})?", t, re.IGNORECASE)
+    if m:
+        return re.sub(r"\s+", " ", m.group(0)).strip()
+    if re.search(r"\bUK\s*\n\s*CA\b", t):
+        return "UKCA"
+    # The UK glyph is often dropped, leaving "CA CE" side by side
+    if re.search(r"\bCA\s+CE\b", t):
+        return "UKCA"
+    return None
+
+
+def _extract_ce(t: str) -> str:
+    """CE mark, optionally with a 4-digit notified-body number. Ignores 'EC REP'."""
+    m = re.search(r"(?<![A-Za-z])CE\s*(\d{4})\b", t)
+    if m:
+        return f"CE {m.group(1)}"
+    if re.search(r"(?<![A-Za-z])CE(?![A-Za-z])", t):
+        return "CE"
+    return None
+
+
+JP_WORDS = re.compile(r"製造販売|販売業|届出番号|承認番号|認証番号|医療機器")
+KANA = re.compile(r"[\u3040-\u30ff]")
+
+
+def has_japanese_text(raw_text: str) -> bool:
+    """True only for real Japanese regulatory wording (noise kana alone is not enough)."""
+    if not raw_text:
+        return False
+    return bool(JP_WORDS.search(raw_text)) or len(KANA.findall(raw_text)) >= 40
 
 
 def _extract_rx_only(t: str) -> str:
@@ -677,6 +726,31 @@ def _ocr_image(file_bytes: bytes) -> str:
     if gs1 and gs1 not in re.sub(r"\s+", "", best):
         best = best + f"\nUDI {gs1}"
         logger.info("Recovered UDI/GS1 from barcode region: %s", gs1)
+
+    # UK pass: the small "UK RP" / UK address lines are often skipped by the
+    # full-label scans. A 4x sparse-text read recovers them; only UK-related
+    # lines are appended so other fields are not disturbed.
+    try:
+        big = img_gray.resize((width * 4, height * 4), Image.LANCZOS).filter(ImageFilter.SHARPEN)
+        uk_txt = pytesseract.image_to_string(big, config="--oem 3 --psm 11")
+        uk_lines = [l.strip() for l in uk_txt.splitlines()
+                    if re.search(r"UK[\s\-]*RP|United\s*Kingdom|\b[A-Z]{1,2}\d{1,2}\s?\d[A-Z]{2}\b", l)]
+        extra_uk = _new_lines(best, "\n".join(uk_lines))
+        if extra_uk:
+            best = best + "\n" + "\n".join(extra_uk)
+    except Exception as e:
+        logger.info("UK OCR pass skipped: %s", e)
+
+    # Japanese pass (skipped silently if jpn data isn't installed). Appended only.
+    try:
+        jp = pytesseract.image_to_string(img_sharp, lang="jpn", config="--oem 3 --psm 6")
+        if JP_WORDS.search(jp):
+            best = best + "\n" + "\n".join(l for l in jp.splitlines() if l.strip())
+        elif re.search(r"Japan", jp, re.IGNORECASE):
+            extra_jp = [l for l in jp.splitlines() if re.search(r"Japan|Tokyo", l, re.IGNORECASE)]
+            best = best + "\n" + "\n".join(extra_jp)
+    except Exception as e:
+        logger.info("Japanese OCR pass skipped: %s", e)
 
     return best
 
