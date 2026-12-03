@@ -12,3 +12,9 @@ samples/.ocr_cache/
 eval_results.json
 node_modules/
 frontend/build/
+tessdata/
+samples/*.png
+samples/*.jpg
+samples/*.jpeg
+samples/*.webp
+samples/*.pdf
