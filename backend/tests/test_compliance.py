@@ -56,20 +56,17 @@ def test_best_match_uses_fields_when_given():
     assert compliance.best_match(scores, {"UKCA Mark": "UKCA"}) == "UK"
 
 
-# ---- KNOWN BUGS (xfail) -----------------------------------------------------
-@pytest.mark.xfail(strict=True, reason="gap 3: 'FDA-compliant labeling' is inferred from Rx Only/UDI instead of 'manual check needed'")
+# ---- gap 3: no guessed requirements ------------------------------------------
 def test_fda_labeling_is_not_invented():
     s = compliance.score_compliance(FULL_USA, "USA")
     assert "FDA-compliant labeling" not in s["found"]
 
 
-@pytest.mark.xfail(strict=True, reason="gap 3: 'Japanese-language label' is inferred from MAH")
 def test_japanese_language_is_not_invented():
     fields = {"MAH": "Olympus Medical Systems Corp."}
     assert "Japanese-language label" not in compliance.score_compliance(fields, "Japan")["found"]
 
 
-@pytest.mark.xfail(strict=True, reason="gap 3: one licence number is counted as BOTH manufacturing and import licence")
 def test_one_licence_does_not_satisfy_both():
     s = compliance.score_compliance({"License Numbers": "MFG/MD/2023/000124"}, "India")
     assert not ({"Manufacturing License No.", "Import License No."} <= set(s["found"]))
@@ -85,3 +82,33 @@ def test_no_signal_falls_back_to_highest_score():
     f = {k: None for k in ocr_engine.parse_fields("x").keys()}
     scores = {"USA": {"percentage": 10}, "UK": {"percentage": 80}}
     assert compliance.best_match(scores, f, "nothing here") == "UK"
+
+
+def test_unverifiable_requirements_are_listed_for_manual_check():
+    s = compliance.score_compliance(FULL_USA, "USA")
+    assert s["manual_check"] == ["FDA-compliant labeling"]
+    assert "FDA-compliant labeling" not in s["found"] + s["missing"]
+
+
+def test_manual_items_are_left_out_of_the_percentage():
+    # USA has 8 requirements, 1 is manual -> 7 checkable, all 7 found = 100%
+    s = compliance.score_compliance(FULL_USA, "USA")
+    assert s["percentage"] == 100.0 and s["passed"]
+
+
+def test_japan_language_requirement_is_manual():
+    s = compliance.score_compliance({"MAH": "Olympus"}, "Japan")
+    assert "Japanese-language label" in s["manual_check"]
+
+
+def test_licence_kind_is_recognised():
+    mfg = compliance.score_compliance({"License Numbers": "MFG/MD/2023/000124"}, "India")
+    assert "Manufacturing License No." in mfg["found"] and "Import License No." in mfg["missing"]
+    imp = compliance.score_compliance({"License Numbers": "IMP/MD/2023/000567"}, "India")
+    assert "Import License No." in imp["found"] and "Manufacturing License No." in imp["missing"]
+
+
+def test_unknown_kind_of_licence_goes_to_manual_check():
+    s = compliance.score_compliance({"License Numbers": "AB-1234-XY"}, "India")
+    assert {"Manufacturing License No.", "Import License No."} <= set(s["manual_check"])
+    assert not ({"Manufacturing License No.", "Import License No."} & set(s["found"]))
