@@ -67,6 +67,12 @@ FIELD_ALIASES = {
 }
 
 # ---------------------------------------------------------------------------
+# Requirements the app cannot verify from OCR text yet. They are reported under
+# "manual_check" instead of being guessed as found/missing.
+# ---------------------------------------------------------------------------
+MANUAL_CHECK_FIELDS = {"FDA-compliant labeling", "Japanese-language label"}
+
+# ---------------------------------------------------------------------------
 # Country metadata
 # ---------------------------------------------------------------------------
 COUNTRY_META = {
@@ -77,66 +83,81 @@ COUNTRY_META = {
 }
 
 
+def _licence_kinds(lic: str):
+    """Return (is_manufacturing, is_import) for a licence string. (False, False) = unknown."""
+    u = (lic or "").upper()
+    mfg = bool(re.search(r"\bMFG\b|MFG/|MANUFACTUR|\bM\.?L\b", u))
+    imp = bool(re.search(r"\bIMP\b|IMP/|IMPORT", u))
+    return mfg, imp
+
+
 def _resolve_fields(extracted_fields: dict) -> dict:
     """
-    Expand extracted OCR fields into all compliance rule keys they satisfy.
-    Handles aliases so 'License Numbers' satisfies both Indian license fields,
-    'UKCA Mark' satisfies 'UKCA marking', etc.
+    Expand extracted OCR fields into the compliance rule keys they genuinely satisfy.
+    'UKCA Mark' satisfies 'UKCA marking'. A licence number satisfies ONLY the kind of
+    licence it is (manufacturing or import). Nothing is inferred from unrelated fields.
     """
     resolved = dict(extracted_fields)  # start with original
 
-    # License Numbers → satisfies both Manufacturing and Import license fields
     lic = extracted_fields.get("License Numbers")
     if lic and lic.strip():
-        resolved["Manufacturing License No."] = lic
-        resolved["Import License No."] = lic
+        mfg, imp = _licence_kinds(lic)
+        if mfg:
+            resolved["Manufacturing License No."] = lic
+        if imp:
+            resolved["Import License No."] = lic
 
-    # UKCA Mark → satisfies 'UKCA marking'
     ukca = extracted_fields.get("UKCA Mark")
     if ukca and ukca.strip():
         resolved["UKCA marking"] = ukca
 
-    # Rx Only or UDI present → infer FDA-compliant labeling for USA
-    if (extracted_fields.get("Rx Only") or extracted_fields.get("UDI")):
-        resolved["FDA-compliant labeling"] = "Inferred from Rx Only / UDI presence"
-
-    # MAH present → infer Japanese-language label (MAH is Japan-specific)
-    if extracted_fields.get("MAH"):
-        resolved["Japanese-language label"] = "Inferred from MAH presence"
-
     return resolved
+
+
+def _manual_fields(extracted_fields: dict) -> set:
+    """Rule keys that need a human check for this label."""
+    manual = set(MANUAL_CHECK_FIELDS)
+    lic = extracted_fields.get("License Numbers")
+    if lic and lic.strip() and _licence_kinds(lic) == (False, False):
+        # We found a licence number but cannot tell which kind it is.
+        manual |= {"Manufacturing License No.", "Import License No."}
+    return manual
 
 
 def score_compliance(extracted_fields: dict, country: str) -> dict:
     """
     Compare extracted OCR fields against a country's requirements.
 
+    Requirements that cannot be machine-checked are listed in "manual_check" and are
+    left out of the percentage, so the score only reflects what was really verified.
+
     Returns:
         {
-          "country": str,
-          "flag": str,
-          "full_name": str,
-          "required": list[str],
+          "country", "flag", "full_name",
+          "required": list[str],       # every requirement for the country
           "found": list[str],
           "missing": list[str],
-          "percentage": float,
-          "passed": bool,
+          "manual_check": list[str],   # needs a human check
+          "percentage": float,         # found / (required - manual_check)
+          "passed": bool,              # all automatically checkable fields found
         }
     """
     resolved = _resolve_fields(extracted_fields)
+    manual_set = _manual_fields(extracted_fields)
     required = COUNTRY_RULES.get(country, [])
-    found = []
-    missing = []
+    found, missing, manual = [], [], []
 
     for field in required:
         val = resolved.get(field)
-        if val and str(val).strip():
+        if field in manual_set:
+            manual.append(field)
+        elif val and str(val).strip():
             found.append(field)
         else:
             missing.append(field)
 
-    total = len(required)
-    percentage = round((len(found) / total) * 100, 1) if total else 0.0
+    checkable = len(required) - len(manual)
+    percentage = round((len(found) / checkable) * 100, 1) if checkable else 0.0
 
     return {
         "country": country,
@@ -145,8 +166,9 @@ def score_compliance(extracted_fields: dict, country: str) -> dict:
         "required": required,
         "found": found,
         "missing": missing,
+        "manual_check": manual,
         "percentage": percentage,
-        "passed": percentage == 100.0,
+        "passed": checkable > 0 and not missing,
     }
 
 
