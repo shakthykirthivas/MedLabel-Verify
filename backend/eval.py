@@ -50,8 +50,19 @@ def norm(s):
     return re.sub(r"[\W_]+", "", str(s).casefold())
 
 
+def as_text(v):
+    """Ground truth may be plain text, a list (e.g. symbols) or a dict (e.g. storage ranges)."""
+    if v is None:
+        return ""
+    if isinstance(v, list):
+        return "; ".join(str(x) for x in v)
+    if isinstance(v, dict):
+        return "; ".join(f"{k}: {x}" for k, x in v.items())
+    return str(v)
+
+
 def judge(field, gt, pred):
-    g = gt.strip() if isinstance(gt, str) else ""
+    g = as_text(gt).strip()
     p = pred.strip() if isinstance(pred, str) else ""
     if not g and not p:
         return "TN"            # correctly found nothing
@@ -168,7 +179,10 @@ def main():
     if used_cache:
         print(f"\n({used_cache} of {n} OCR results came from the cache; use --refresh after changing OCR code.)")
 
-    md = (f"# Baseline accuracy ({date.today().isoformat()})\n\n{summary}\n\n{table}\n\n{legend}\n\n"
+    note = ("> Note: Warnings and Storage Conditions are mostly printed as symbols on these samples. "
+            "Tesseract cannot read symbols, so those two fields are expected to score low until the "
+            "Week 3 AI reading.")
+    md = (f"# Baseline accuracy ({date.today().isoformat()})\n\n{note}\n\n{summary}\n\n{table}\n\n{legend}\n\n"
           "## Best-match country, per label\n\n| Label | Expected | Predicted | OK |\n|---|---|---|---|\n" +
           "\n".join(f"| {k} | {v['best_match']['truth']} | {v['best_match']['pred']} | {'yes' if v['best_match']['ok'] else 'NO'} |"
                     for k, v in details.items()) + "\n")

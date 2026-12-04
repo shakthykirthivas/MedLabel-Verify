@@ -1,6 +1,8 @@
-# Baseline accuracy (2026-12-03)
+# Baseline accuracy (2026-12-04)
 
-Labels: 12   Best-match country accuracy: 11/12 (92%)   Total time: 129s
+> Note: Warnings and Storage Conditions are mostly printed as symbols on these samples. Tesseract cannot read symbols, so those two fields are expected to score low until the Week 3 AI reading.
+
+Labels: 12   Best-match country accuracy: 11/12 (92%)   Total time: 0s
 
 | Field | On label | Correct | Wrong | Missed | Spurious | Accuracy | Recall | Precision |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -9,15 +11,15 @@ Labels: 12   Best-match country accuracy: 11/12 (92%)   Total time: 129s
 | UDI | 5 | 1 | 4 | 0 | 0 | 67% | 20% | 20% |
 | Lot Number | 5 | 5 | 0 | 0 | 0 | 100% | 100% | 100% |
 | Expiry Date | 4 | 3 | 1 | 0 | 1 | 83% | 75% | 60% |
-| Warnings | 0 | 0 | 0 | 0 | 2 | 83% | - | 0% |
-| Storage Conditions | 0 | 0 | 0 | 0 | 0 | 100% | - | - |
+| Warnings | 8 | 0 | 2 | 6 | 0 | 33% | 0% | 0% |
+| Storage Conditions | 6 | 0 | 0 | 6 | 0 | 50% | 0% | - |
 | MAH | 1 | 0 | 0 | 1 | 0 | 92% | 0% | - |
 | UK Responsible Person | 1 | 0 | 1 | 0 | 0 | 92% | 0% | 0% |
-| License Numbers | 3 | 3 | 0 | 0 | 0 | 100% | 100% | 100% |
+| License Numbers | 4 | 3 | 0 | 1 | 0 | 92% | 75% | 100% |
 | Rx Only | 5 | 1 | 0 | 4 | 0 | 67% | 20% | 100% |
 | UKCA Mark | 2 | 1 | 0 | 1 | 0 | 92% | 50% | 100% |
 | CE Mark | 6 | 1 | 0 | 5 | 0 | 58% | 17% | 100% |
-| **All fields** | 50 | 20 | 16 | 14 | 7 | 76% | 40% | 47% |
+| **All fields** | 65 | 20 | 18 | 27 | 5 | 68% | 31% | 47% |
 
 Correct = right value found. Wrong = a value was reported but it is not the printed one. Missed = on the label but nothing found. Spurious = reported although the label has no such field. Accuracy counts correctly empty fields as right; Recall = Correct / On label; Precision = Correct / (Correct + Wrong + Spurious).
 

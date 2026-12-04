@@ -5,7 +5,16 @@
     "UDI": "(01)10381780514558(17)240229(10)5905558",
     "Lot Number": "5905558",
     "Expiry Date": "2024-02-29",
-    "Warnings": null,
+    "Warnings": [
+      "Rx Only",
+      "Do not reuse",
+      "Do not resterilize",
+      "Consult instructions for use",
+      "Caution",
+      "MR-related warning symbol",
+      "Sterile EO",
+      "Do not use if package is damaged"
+    ],
     "Storage Conditions": null,
     "MAH": null,
     "UK Responsible Person": null,
@@ -23,7 +32,12 @@
     "UDI": "(01)00613994493736(17)221111(10)123456789",
     "Lot Number": "123456789",
     "Expiry Date": "2222-11-11",
-    "Warnings": null,
+    "Warnings": [
+      "Rx Only",
+      "Consult instructions for use",
+      "Sterility assured only when package is undamaged",
+      "Sterile R"
+    ],
     "Storage Conditions": null,
     "MAH": null,
     "UK Responsible Person": null,
@@ -41,8 +55,17 @@
     "UDI": "(01)00643169862999(17)230224(10)P00553986X",
     "Lot Number": "P00553986X",
     "Expiry Date": "2023-02-24",
-    "Warnings": null,
-    "Storage Conditions": null,
+    "Warnings": [
+      "Sterile R – Sterilized using irradiation",
+      "Do not reuse",
+      "Do not use if package is damaged",
+      "Consult instructions for use",
+      "Rx Only (for US audiences only)"
+    ],
+    "Storage Conditions": {
+      "Temperature": "-29°C to 60°C",
+      "Humidity": "10% to 90%"
+    },
     "MAH": null,
     "UK Responsible Person": null,
     "License Numbers": null,
@@ -59,8 +82,19 @@
     "UDI": "(01)08712345000738(17)301234(10)123456",
     "Lot Number": "123456",
     "Expiry Date": "2025-02-15",
-    "Warnings": null,
-    "Storage Conditions": null,
+    "Warnings": [
+      "Rx Only",
+      "Do not reuse",
+      "Do not resterilize",
+      "Consult instructions for use",
+      "Keep dry",
+      "Protect from sunlight",
+      "Sterile EO"
+    ],
+    "Storage Conditions": {
+      "Temperature": "10°C to 30°C",
+      "Additional": "Keep dry and protect from sunlight"
+    },
     "MAH": null,
     "UK Responsible Person": null,
     "License Numbers": null,
@@ -95,8 +129,18 @@
     "UDI": null,
     "Lot Number": null,
     "Expiry Date": null,
-    "Warnings": null,
-    "Storage Conditions": null,
+    "Warnings": [
+      "Medical Device",
+      "Do not reuse",
+      "Rx Only",
+      "Caution",
+      "Consult instructions for use",
+      "Sterile EO",
+      "Do not use if package is damaged"
+    ],
+    "Storage Conditions": {
+      "Additional": "Keep dry and protect from sunlight"
+    },
     "MAH": null,
     "UK Responsible Person": null,
     "License Numbers": null,
@@ -113,8 +157,19 @@
     "UDI": null,
     "Lot Number": null,
     "Expiry Date": null,
-    "Warnings": null,
-    "Storage Conditions": null,
+    "Warnings": [
+      "Do not reuse",
+      "Latex-free",
+      "Keep dry",
+      "Protect from sunlight",
+      "Non-irritating",
+      "Non-toxic",
+      "Fluid resistant"
+    ],
+    "Storage Conditions": {
+      "Temperature": "10°C to 30°C",
+      "Additional": "Keep dry and protect from sunlight"
+    },
     "MAH": null,
     "UK Responsible Person": null,
     "License Numbers": null,
@@ -131,8 +186,18 @@
     "UDI": null,
     "Lot Number": null,
     "Expiry Date": null,
-    "Warnings": null,
-    "Storage Conditions": null,
+    "Warnings": [
+      "Refer to user manual",
+      "Not to be sold loose",
+      "IP21 protection rating",
+      "Do not dispose of with household waste"
+    ],
+    "Storage Conditions": {
+      "Temperature": "-20°C to 70°C",
+      "Humidity": "5% to 95% RH, non-condensing",
+      "Atmospheric Pressure": "700 hPa to 1060 hPa",
+      "Additional": "Keep dry"
+    },
     "MAH": null,
     "UK Responsible Person": null,
     "License Numbers": "MFG/MD/2023/000124",
@@ -149,8 +214,18 @@
     "UDI": null,
     "Lot Number": null,
     "Expiry Date": null,
-    "Warnings": null,
-    "Storage Conditions": null,
+    "Warnings": [
+      "Refer to user manual",
+      "Not to be sold loose",
+      "IP21 protection rating",
+      "Do not dispose of with household waste"
+    ],
+    "Storage Conditions": {
+      "Temperature": "-20°C to 55°C",
+      "Humidity": "5% to 95% RH, non-condensing",
+      "Atmospheric Pressure": "700 hPa to 1060 hPa",
+      "Additional": "Keep dry"
+    },
     "MAH": null,
     "UK Responsible Person": null,
     "License Numbers": "MFG/MD/2023/000105",
@@ -189,7 +264,7 @@
     "Storage Conditions": null,
     "MAH": null,
     "UK Responsible Person": null,
-    "License Numbers": null,
+    "License Numbers": "12B3X00039MFS001",
     "Rx Only": null,
     "UKCA Mark": null,
     "CE Mark": null,
