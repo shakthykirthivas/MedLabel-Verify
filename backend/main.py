@@ -31,6 +31,19 @@ async def search(device: str):
         return {"error": "Device not found", "device": None}
     return {"device": result, "requirements": result.pop("requirements")}
 
+@app.get("/requirements")
+async def requirements():
+    """Single source of truth for per-country label requirements (used by the frontend)."""
+    return {
+        country: {
+            "full_name": compliance.COUNTRY_META[country]["full_name"],
+            "flag": compliance.COUNTRY_META[country]["flag"],
+            "required": fields,
+            "manual_check": [f for f in fields if f in compliance.MANUAL_CHECK_FIELDS],
+        }
+        for country, fields in compliance.COUNTRY_RULES.items()
+    }
+
 @app.post("/upload")
 async def upload(file: UploadFile = File(...)):
     logger.info("Upload received: filename=%s, content_type=%s", file.filename, file.content_type)

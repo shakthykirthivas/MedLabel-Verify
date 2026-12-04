@@ -5,13 +5,6 @@ import './Results.css';
 import { API_URL } from '../config';
 const FULL_NAMES = { USA: 'United States', UK: 'United Kingdom', India: 'India', Japan: 'Japan' };
 
-const COUNTRY_REQUIREMENTS = {
-  USA: ['Device Name', 'Manufacturer', 'UDI', 'Lot Number', 'Expiry Date', 'Warnings', 'Rx Only', 'FDA-compliant labeling'],
-  UK: ['Device Name', 'Manufacturer', 'UDI', 'Lot Number', 'Expiry Date', 'Warnings', 'UKCA marking', 'UK Responsible Person'],
-  India: ['Device Name', 'Manufacturer', 'UDI', 'Lot Number', 'Expiry Date', 'Warnings', 'Manufacturing License No.', 'Import License No.'],
-  Japan: ['Device Name', 'Manufacturer', 'UDI', 'Lot Number', 'Expiry Date', 'Warnings', 'MAH', 'Japanese-language label'],
-};
-
 const REGULATORY_MARKS = {
   USA: ['UDI', 'Rx Only'],
   UK: ['UKCA', 'UK Responsible Person (UKRP)'],
@@ -147,6 +140,19 @@ export default function Results() {
 }
 
 function SearchBlock({ query }) {
+  const [requirements, setRequirements] = useState(null);
+  const [reqError, setReqError] = useState(null);
+
+  useEffect(() => {
+    fetch(`${API_URL}/requirements`)
+      .then(r => {
+        if (!r.ok) throw new Error(`Server error: ${r.status}`);
+        return r.json();
+      })
+      .then(setRequirements)
+      .catch(err => setReqError(err.message));
+  }, []);
+
   const device = DEVICE_DB[query] || DEVICE_DB[
     Object.keys(DEVICE_DB).find(k => k.toLowerCase() === query.toLowerCase())
   ];
@@ -158,6 +164,11 @@ function SearchBlock({ query }) {
   }
 
   const countries = ['USA', 'UK', 'India', 'Japan'];
+
+  if (reqError) {
+    return <ErrorScreen msg={`Could not load the requirements list: ${reqError}`} />;
+  }
+  if (!requirements) return <LoadingScreen label="Loading requirements..." />;
 
   return (
     <div className="view-container">
@@ -202,7 +213,7 @@ function SearchBlock({ query }) {
                 <span className="text-xs-bold">{FULL_NAMES[c]}</span>
               </div>
               <ul className="field-list">
-                {(COUNTRY_REQUIREMENTS[c] || []).map((f, i) => (
+                {((requirements[c] && requirements[c].required) || []).map((f, i) => (
                   <li key={i}><i className="ti ti-check"></i> {f}</li>
                 ))}
               </ul>
@@ -260,8 +271,10 @@ function UploadBlock({ file }) {
     'Device Name', 'Manufacturer', 'UDI', 'Lot Number',
     'Expiry Date', 'Warnings', 'Storage Conditions', 'MAH',
     'UK Responsible Person', 'License Numbers', 'Rx Only',
+    'UKCA Mark', 'CE Mark',
   ];
 
+  const bestManual = compliance[best_match].manual_check || [];
   const bestPct = compliance[best_match].percentage;
   const verdict = bestPct >= 80 ? 'PASS' : bestPct >= 50 ? 'PARTIAL' : 'FAIL';
   const verdictColor = bestPct >= 80 ? 'var(--color-success)' : bestPct >= 50 ? 'var(--color-warning)' : 'var(--color-error)';
@@ -279,6 +292,13 @@ function UploadBlock({ file }) {
               The submitted label has been scanned against global regulatory frameworks.
               Best match found for <span className="font-bold">{FULL_NAMES[best_match]}</span>.
             </p>
+            {bestManual.length > 0 && (
+              <p className="text-lead mb-12" style={{ fontSize: '14px', opacity: 0.7 }}>
+                {bestManual.length} requirement{bestManual.length > 1 ? 's' : ''} cannot be verified
+                automatically and need a manual check: {bestManual.join(', ')}.
+                The percentage covers only the fields that could be checked.
+              </p>
+            )}
             <div className="flex gap-12">
               <div className="kpi-mini">
                 <span className="kpi-label">Verdict</span>
@@ -356,6 +376,20 @@ function UploadBlock({ file }) {
                       <li key={i}><i className="ti ti-check" style={{ color: 'var(--color-success)' }}></i> {f}</li>
                     ))}
                   </ul>
+                  {(s.manual_check || []).length > 0 && (
+                    <>
+                      <p style={{ fontSize: '11px', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.1em', color: 'var(--color-warning)', marginBottom: '8px' }}>
+                        Manual check ({s.manual_check.length})
+                      </p>
+                      <ul className="field-list" style={{ marginBottom: '16px' }}>
+                        {s.manual_check.map((f, i) => (
+                          <li key={i} style={{ opacity: 0.8 }}>
+                            <i className="ti ti-eye" style={{ color: 'var(--color-warning)' }}></i> {f}
+                          </li>
+                        ))}
+                      </ul>
+                    </>
+                  )}
                   {s.missing.length > 0 && (
                     <>
                       <p style={{ fontSize: '11px', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.1em', color: 'var(--color-error)', marginBottom: '8px' }}>
