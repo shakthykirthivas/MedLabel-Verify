@@ -31,6 +31,18 @@ def test_search_unknown_device(client):
     assert body["error"] == "Device not found"
 
 
+def test_requirements_endpoint_lists_every_country(client):
+    body = client.get("/requirements").json()
+    assert set(body) == {"USA", "UK", "India", "Japan"}
+    import compliance
+    for country, info in body.items():
+        assert info["required"] == compliance.COUNTRY_RULES[country]
+        assert info["full_name"] and info["flag"]
+    assert body["USA"]["manual_check"] == ["FDA-compliant labeling"]
+    assert body["Japan"]["manual_check"] == ["Japanese-language label"]
+    assert body["UK"]["manual_check"] == []
+
+
 def test_upload_with_empty_ocr_returns_empty_fields(client, monkeypatch):
     monkeypatch.setattr(ocr_engine, "extract_text", lambda data, content_type: "")
     body = post_png(client).json()
