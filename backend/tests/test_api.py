@@ -87,3 +87,29 @@ def test_real_ocr_reads_simple_image(client):
     assert f["Rx Only"] == "Rx Only"
     assert f["Expiry Date"] == "2030-08-31"
     assert "Acme" in (f["Manufacturer"] or "")
+
+
+def test_upload_includes_udi_check(client, monkeypatch):
+    import udi
+    text = "Abbott Vascular XIENCE ALPINE stent\n(01)08717648200274(17)141120(10)7654321D\nLOT 7654321D"
+    monkeypatch.setattr(ocr_engine, "extract_text", lambda data, content_type: text)
+    monkeypatch.setattr(udi, "lookup_gudid", lambda gtin: (
+        "found", {"brandName": "XIENCE ALPINE", "companyName": "ABBOTT VASCULAR INC."}))
+    body = post_png(client).json()
+    assert body["udi_check"]["status"] == "verified"
+    assert body["udi_check"]["parts"]["gtin"] == "08717648200274"
+
+
+def test_upload_survives_gudid_being_down(client, monkeypatch):
+    import udi
+    text = "Abbott Vascular\n(01)08717648200274(17)141120(10)7654321D"
+    monkeypatch.setattr(ocr_engine, "extract_text", lambda data, content_type: text)
+    monkeypatch.setattr(udi, "lookup_gudid", lambda gtin: ("unavailable", None))
+    body = post_png(client).json()
+    assert body["udi_check"]["status"] == "unavailable"
+    assert "extracted_fields" in body                    # the rest of the result is still returned
+
+
+def test_upload_without_udi_reports_no_udi(client, monkeypatch):
+    monkeypatch.setattr(ocr_engine, "extract_text", lambda data, content_type: "")
+    assert post_png(client).json()["udi_check"]["status"] == "no_udi"

@@ -5,6 +5,7 @@ import logging
 import database
 import ocr_engine
 import compliance
+import udi
 
 # Configure logging so OCR debug output is visible
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(name)s] %(levelname)s: %(message)s")
@@ -63,7 +64,9 @@ async def upload(file: UploadFile = File(...)):
                 "UKCA Mark", "CE Mark",
             ]},
             "compliance": compliance.score_all_countries({}),
-            "best_match": "USA"
+            "best_match": "USA",
+            "udi_check": {"status": "no_udi", "message": "No UDI was found on this label.",
+                          "parts": None, "gudid": None},
         }
 
     logger.info("OCR extracted %d characters of text", len(raw_text))
@@ -73,10 +76,15 @@ async def upload(file: UploadFile = File(...)):
     scores = compliance.score_all_countries(fields)
     best = compliance.best_match(scores, fields, raw_text)
 
+    # Split the UDI, validate its check digit and look it up in FDA GUDID (never breaks the upload)
+    udi_check = await udi.check_udi_async(fields.get("UDI"), fields, raw_text)
+    logger.info("UDI check: %s", udi_check["status"])
+
     return {
         "extracted_fields": fields,
         "compliance": scores,
         "best_match": best,
+        "udi_check": udi_check,
         "raw_text": raw_text
     }
 
