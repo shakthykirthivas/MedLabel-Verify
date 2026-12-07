@@ -344,6 +344,8 @@ function UploadBlock({ file }) {
         </div>
       </section>
 
+      <UdiCheck check={data.udi_check} />
+
       <section className="py-20 border-b border-hairline-light bg-surface">
         <div className="swiss-grid mb-16">
           <div className="col-span-12">
@@ -446,6 +448,62 @@ function UploadBlock({ file }) {
         </div>
       </section>
     </div>
+  );
+}
+
+const UDI_BADGES = {
+  verified:            { label: 'Verified in FDA GUDID',     color: 'var(--color-success)' },
+  mismatch:            { label: 'Mismatch',                  color: 'var(--color-error)' },
+  found_unchecked:     { label: 'Found in FDA GUDID',        color: 'var(--color-warning)' },
+  not_found:           { label: 'Not found in GUDID',        color: 'var(--color-warning)' },
+  invalid_check_digit: { label: 'Invalid UDI check digit',   color: 'var(--color-error)' },
+  unparsed:            { label: 'UDI format not recognised', color: 'var(--color-warning)' },
+  unavailable:         { label: 'GUDID unavailable',         color: 'var(--color-warning)' },
+};
+
+function UdiCheck({ check }) {
+  if (!check || check.status === 'no_udi') return null;
+  const badge = UDI_BADGES[check.status] || { label: check.status, color: 'var(--color-text)' };
+  const parts = check.parts || {};
+  const gudid = check.gudid || {};
+  const checkNote = parts.gtin_check_ok === true ? ' (check digit OK)'
+    : parts.gtin_check_ok === false ? ' (check digit invalid)' : '';
+  const rows = [
+    ['GTIN / DI', parts.gtin ? `${parts.gtin}${checkNote}` : null],
+    ['Expiry', parts.expiry],
+    ['Production date', parts.production_date],
+    ['Lot', parts.lot],
+    ['Serial', parts.serial],
+    ['Problems', (parts.errors || []).join('; ')],
+    ['GUDID brand', gudid.brandName],
+    ['GUDID company', gudid.companyName],
+  ].filter(([, value]) => value);
+
+  return (
+    <section className="py-20 border-b border-hairline-light bg-surface">
+      <div className="swiss-grid">
+        <div className="col-span-12">
+          <h2 className="text-h2 mb-4">UDI Verification</h2>
+          <span style={{
+            display: 'inline-block', fontSize: '12px', fontWeight: 800, letterSpacing: '0.08em',
+            textTransform: 'uppercase', color: 'white', background: badge.color, padding: '6px 14px',
+          }}>
+            {badge.label}
+          </span>
+          <p className="text-lead opacity-60" style={{ marginTop: '16px' }}>{check.message}</p>
+          {rows.length > 0 && (
+            <div style={{ marginTop: '16px' }}>
+              {rows.map(([name, value]) => (
+                <div key={name} className="font-mono text-sm" style={{ padding: '6px 0', borderTop: '1px solid var(--color-border)' }}>
+                  <span style={{ display: 'inline-block', width: '180px', opacity: 0.5 }}>{name}</span>
+                  {value}
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+    </section>
   );
 }
 
