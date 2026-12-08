@@ -2,6 +2,7 @@ from fastapi import FastAPI, File, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from contextlib import asynccontextmanager
 import hashlib
+import os
 import logging
 import database
 import ocr_engine
@@ -16,6 +17,11 @@ logger = logging.getLogger(__name__)
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     await database.init_db()
+    if storage.is_enabled():
+        logger.info("Storage: ON  (bucket=%s, endpoint=%s)", os.getenv("S3_BUCKET"),
+                    os.getenv("S3_ENDPOINT_URL") or "AWS default")
+    else:
+        logger.info("Storage: OFF (S3_BUCKET is not set in this process)")
     yield
 
 app = FastAPI(lifespan=lifespan)
