@@ -344,6 +344,8 @@ function UploadBlock({ file }) {
         </div>
       </section>
 
+      <ScannedImage url={data.image_url} file={file} scanId={data.scan_id} />
+
       <UdiCheck check={data.udi_check} />
 
       <section className="py-20 border-b border-hairline-light bg-surface">
@@ -460,6 +462,48 @@ const UDI_BADGES = {
   unparsed:            { label: 'UDI format not recognised', color: 'var(--color-warning)' },
   unavailable:         { label: 'GUDID unavailable',         color: 'var(--color-warning)' },
 };
+
+function ScannedImage({ url, file, scanId }) {
+  // Prefer the private S3 copy (15-minute link); fall back to the local file if storage is off.
+  const [localUrl, setLocalUrl] = useState(null);
+  const [broken, setBroken] = useState(false);
+
+  useEffect(() => {
+    if (url || !file) return undefined;
+    const objectUrl = URL.createObjectURL(file);
+    setLocalUrl(objectUrl);
+    return () => URL.revokeObjectURL(objectUrl);
+  }, [url, file]);
+
+  const src = url || localUrl;
+  const isPdf = file && file.type === 'application/pdf';
+  if (!src) return null;
+
+  return (
+    <section className="py-20 border-b border-hairline-light bg-surface">
+      <div className="swiss-grid">
+        <div className="col-span-12">
+          <span className="text-xs-bold text-accent mb-4 block">
+            Scanned Label{scanId ? ` · Scan #${scanId}` : ''}
+          </span>
+          {isPdf || broken ? (
+            <a href={src} target="_blank" rel="noreferrer" className="text-lead">Open the uploaded file</a>
+          ) : (
+            <img
+              src={src}
+              alt="Uploaded label"
+              onError={() => setBroken(true)}
+              style={{ maxWidth: '100%', maxHeight: '480px', border: '1px solid var(--color-hairline, #ddd)' }}
+            />
+          )}
+          <p style={{ fontSize: '12px', opacity: 0.6, marginTop: '12px' }}>
+            {url ? 'Loaded from private storage. This link expires in 15 minutes.' : 'Preview of your upload (storage is not enabled on this server).'}
+          </p>
+        </div>
+      </div>
+    </section>
+  );
+}
 
 function UdiCheck({ check }) {
   if (!check || check.status === 'no_udi') return null;
