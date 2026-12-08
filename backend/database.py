@@ -235,6 +235,17 @@ async def init_db():
             )
         """)
 
+        await db.execute("""
+            CREATE TABLE IF NOT EXISTS scans (
+                id          INTEGER PRIMARY KEY AUTOINCREMENT,
+                s3_key      TEXT,
+                filename    TEXT,
+                sha256      TEXT NOT NULL,
+                created_at  TEXT NOT NULL,
+                results     TEXT NOT NULL
+            )
+        """)
+
         cursor = await db.execute("SELECT COUNT(*) FROM devices")
         count = (await cursor.fetchone())[0]
         if count == 0:
@@ -281,3 +292,27 @@ async def get_all_devices():
         cursor = await db.execute("SELECT name, category FROM devices ORDER BY name")
         rows = await cursor.fetchall()
         return [dict(r) for r in rows]
+
+async def save_scan(s3_key, filename, sha256, results) -> int:
+    """Record one upload and its results. Returns the new scan id."""
+    from datetime import datetime, timezone
+    async with aiosqlite.connect(DB_PATH) as db:
+        cursor = await db.execute(
+            "INSERT INTO scans (s3_key, filename, sha256, created_at, results) VALUES (?, ?, ?, ?, ?)",
+            (s3_key, filename, sha256, datetime.now(timezone.utc).isoformat(timespec="seconds"),
+             json.dumps(results)),
+        )
+        await db.commit()
+        return cursor.lastrowid
+
+
+async def get_scan(scan_id: int):
+    async with aiosqlite.connect(DB_PATH) as db:
+        db.row_factory = aiosqlite.Row
+        cursor = await db.execute("SELECT * FROM scans WHERE id = ?", (scan_id,))
+        row = await cursor.fetchone()
+    if not row:
+        return None
+    scan = dict(row)
+    scan["results"] = json.loads(scan["results"])
+    return scan

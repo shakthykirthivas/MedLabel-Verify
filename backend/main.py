@@ -1,11 +1,13 @@
-from fastapi import FastAPI, File, UploadFile
+from fastapi import FastAPI, File, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from contextlib import asynccontextmanager
+import hashlib
 import logging
 import database
 import ocr_engine
 import compliance
 import udi
+import storage
 
 # Configure logging so OCR debug output is visible
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(name)s] %(levelname)s: %(message)s")
@@ -51,10 +53,25 @@ async def upload(file: UploadFile = File(...)):
     contents = await file.read()
     logger.info("File size: %d bytes", len(contents))
 
+    # Keep the original image in the private bucket (skipped if S3 is not configured).
+    sha256 = hashlib.sha256(contents).hexdigest()
+    stored = await storage.save_file_async(file.filename, contents, file.content_type, sha256)
+    s3_key = stored["key"] if stored else None
+
+    async def finish(result):
+        """Record the scan, then add scan_id and a 15-minute image link to the response."""
+        try:
+            result["scan_id"] = await database.save_scan(s3_key, file.filename, sha256, result)
+        except Exception:                                      # noqa: BLE001 - never break the upload
+            logger.exception("Could not record scan")
+            result["scan_id"] = None
+        result["image_url"] = await storage.get_url_async(s3_key)
+        return result
+
     raw_text = ocr_engine.extract_text(contents, file.content_type)
     if not raw_text or not raw_text.strip():
         logger.warning("OCR returned empty text for file: %s", file.filename)
-        return {
+        return await finish({
             "error": None,
             "raw_text": "",
             "extracted_fields": {k: None for k in [
@@ -67,7 +84,7 @@ async def upload(file: UploadFile = File(...)):
             "best_match": "USA",
             "udi_check": {"status": "no_udi", "message": "No UDI was found on this label.",
                           "parts": None, "gudid": None},
-        }
+        })
 
     logger.info("OCR extracted %d characters of text", len(raw_text))
     fields = ocr_engine.parse_fields(raw_text)
@@ -80,13 +97,22 @@ async def upload(file: UploadFile = File(...)):
     udi_check = await udi.check_udi_async(fields.get("UDI"), fields, raw_text)
     logger.info("UDI check: %s", udi_check["status"])
 
-    return {
+    return await finish({
         "extracted_fields": fields,
         "compliance": scores,
         "best_match": best,
         "udi_check": udi_check,
         "raw_text": raw_text
-    }
+    })
+
+@app.get("/scans/{scan_id}")
+async def get_scan(scan_id: int):
+    """A past scan with its saved results and a fresh 15-minute link to the stored image."""
+    scan = await database.get_scan(scan_id)
+    if not scan:
+        raise HTTPException(status_code=404, detail="Scan not found")
+    scan["image_url"] = await storage.get_url_async(scan["s3_key"])
+    return scan
 
 @app.post("/debug-ocr")
 async def debug_ocr(file: UploadFile = File(...)):
