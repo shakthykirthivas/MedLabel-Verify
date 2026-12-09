@@ -286,6 +286,23 @@ async def search_device(name: str):
         return device
 
 
+async def get_device_rules(name: str):
+    """Exact (case-insensitive) device name -> (canonical name, {country: [required fields]}) or None."""
+    if not name or not name.strip():
+        return None
+    async with aiosqlite.connect(DB_PATH) as db:
+        db.row_factory = aiosqlite.Row
+        cursor = await db.execute(
+            "SELECT id, name FROM devices WHERE LOWER(name) = ? LIMIT 1", (name.strip().lower(),))
+        row = await cursor.fetchone()
+        if not row:
+            return None
+        req = await db.execute(
+            "SELECT country, required_fields FROM country_requirements WHERE device_id = ?", (row["id"],))
+        rules = {r["country"]: json.loads(r["required_fields"]) async for r in req}
+        return row["name"], rules
+
+
 async def get_all_devices():
     async with aiosqlite.connect(DB_PATH) as db:
         db.row_factory = aiosqlite.Row

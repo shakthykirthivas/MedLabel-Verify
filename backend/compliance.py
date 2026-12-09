@@ -73,6 +73,29 @@ FIELD_ALIASES = {
 MANUAL_CHECK_FIELDS = {"FDA-compliant labeling", "Japanese-language label"}
 
 # ---------------------------------------------------------------------------
+# Per-device rules (the device table uses its own wording). A rule name found here is
+# checked against the matching extracted field. Any other rule name (Model Number,
+# Intended Use, symbols, "FDA labeling" ...) cannot be read from the label yet, so it is
+# reported under "manual_check" instead of being guessed.
+# ---------------------------------------------------------------------------
+DEVICE_RULE_TO_FIELD = {
+    "Device Name": "Device Name", "Product Name": "Device Name",
+    "Manufacturer": "Manufacturer",
+    "UDI": "UDI",
+    "Lot Number": "Lot Number",
+    "Expiry Date": "Expiry Date",
+    "Warnings": "Warnings", "Safety Warnings": "Warnings", "MRI Safety Warnings": "Warnings",
+    "Storage Conditions": "Storage Conditions",
+    "MAH": "MAH",
+    "UK Responsible Person": "UK Responsible Person",
+    "UKCA": "UKCA Mark", "UKCA marking": "UKCA Mark",
+    "Rx Only": "Rx Only",
+    "License Numbers": "License Numbers",
+    "Manufacturing License No.": "Manufacturing License No.",
+    "Import License No.": "Import License No.",
+}
+
+# ---------------------------------------------------------------------------
 # Country metadata
 # ---------------------------------------------------------------------------
 COUNTRY_META = {
@@ -124,9 +147,11 @@ def _manual_fields(extracted_fields: dict) -> set:
     return manual
 
 
-def score_compliance(extracted_fields: dict, country: str) -> dict:
+def score_compliance(extracted_fields: dict, country: str, required=None) -> dict:
     """
     Compare extracted OCR fields against a country's requirements.
+
+    `required` overrides the country's generic list (used for per-device rules).
 
     Requirements that cannot be machine-checked are listed in "manual_check" and are
     left out of the percentage, so the score only reflects what was really verified.
@@ -144,12 +169,12 @@ def score_compliance(extracted_fields: dict, country: str) -> dict:
     """
     resolved = _resolve_fields(extracted_fields)
     manual_set = _manual_fields(extracted_fields)
-    required = COUNTRY_RULES.get(country, [])
+    required = list(required) if required is not None else COUNTRY_RULES.get(country, [])
     found, missing, manual = [], [], []
 
     for field in required:
-        val = resolved.get(field)
-        if field in manual_set:
+        val = resolved.get(DEVICE_RULE_TO_FIELD.get(field, field))
+        if field in manual_set or field not in DEVICE_RULE_TO_FIELD:
             manual.append(field)
         elif val and str(val).strip():
             found.append(field)
@@ -172,9 +197,14 @@ def score_compliance(extracted_fields: dict, country: str) -> dict:
     }
 
 
-def score_all_countries(extracted_fields: dict) -> dict:
-    """Score compliance for all four countries."""
-    return {country: score_compliance(extracted_fields, country) for country in COUNTRY_RULES}
+def score_all_countries(extracted_fields: dict, rules: dict = None) -> dict:
+    """Score compliance for all four countries.
+
+    `rules` = {country: [required fields]} from a chosen device; missing countries fall
+    back to the generic list."""
+    rules = rules or {}
+    return {country: score_compliance(extracted_fields, country, rules.get(country))
+            for country in COUNTRY_RULES}
 
 
 def best_match(scores: dict, extracted_fields: dict = None, raw_text: str = None) -> str:

@@ -1,4 +1,4 @@
-from fastapi import FastAPI, File, HTTPException, UploadFile
+from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from contextlib import asynccontextmanager
 import hashlib
@@ -54,10 +54,14 @@ async def requirements():
     }
 
 @app.post("/upload")
-async def upload(file: UploadFile = File(...)):
+async def upload(file: UploadFile = File(...), device: str = Form(None)):
     logger.info("Upload received: filename=%s, content_type=%s", file.filename, file.content_type)
     contents = await file.read()
     logger.info("File size: %d bytes", len(contents))
+
+    # Optional: the user picked a device first -> use that device's own requirements.
+    picked = await database.get_device_rules(device) if device else None
+    device_name, device_rules = picked if picked else (None, None)
 
     # Keep the original image in the private bucket (skipped if S3 is not configured).
     sha256 = hashlib.sha256(contents).hexdigest()
@@ -86,7 +90,8 @@ async def upload(file: UploadFile = File(...)):
                 "UK Responsible Person", "License Numbers", "Rx Only",
                 "UKCA Mark", "CE Mark",
             ]},
-            "compliance": compliance.score_all_countries({}),
+            "compliance": compliance.score_all_countries({}, device_rules),
+            "device": device_name,
             "best_match": "USA",
             "udi_check": {"status": "no_udi", "message": "No UDI was found on this label.",
                           "parts": None, "gudid": None},
@@ -96,7 +101,7 @@ async def upload(file: UploadFile = File(...)):
     fields = ocr_engine.parse_fields(raw_text)
     logger.info("Parsed fields: %s", {k: (v[:60] + '...' if v and len(v) > 60 else v) for k, v in fields.items()})
 
-    scores = compliance.score_all_countries(fields)
+    scores = compliance.score_all_countries(fields, device_rules)
     best = compliance.best_match(scores, fields, raw_text)
 
     # Split the UDI, validate its check digit and look it up in FDA GUDID (never breaks the upload)
@@ -107,6 +112,7 @@ async def upload(file: UploadFile = File(...)):
         "extracted_fields": fields,
         "compliance": scores,
         "best_match": best,
+        "device": device_name,
         "udi_check": udi_check,
         "raw_text": raw_text
     })
