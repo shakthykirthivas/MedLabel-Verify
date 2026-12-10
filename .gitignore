@@ -18,3 +18,7 @@ samples/*.jpg
 samples/*.jpeg
 samples/*.webp
 samples/*.pdf
+
+backend/setkey.bat
+eval_engines_results.json
+samples/.ai_cache/

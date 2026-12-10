@@ -1,6 +1,7 @@
-from fastapi import FastAPI, File, Form, HTTPException, UploadFile
+from fastapi import FastAPI, File, Form, HTTPException, Query, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from contextlib import asynccontextmanager
+import asyncio
 import hashlib
 import os
 import logging
@@ -9,6 +10,7 @@ import ocr_engine
 import compliance
 import udi
 import storage
+import ai_extractor
 
 # Configure logging so OCR debug output is visible
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(name)s] %(levelname)s: %(message)s")
@@ -54,7 +56,8 @@ async def requirements():
     }
 
 @app.post("/upload")
-async def upload(file: UploadFile = File(...), device: str = Form(None)):
+async def upload(file: UploadFile = File(...), device: str = Form(None),
+                 engine: str = Query("hybrid", pattern="^(regex|ai|hybrid)$")):
     logger.info("Upload received: filename=%s, content_type=%s", file.filename, file.content_type)
     contents = await file.read()
     logger.info("File size: %d bytes", len(contents))
@@ -99,6 +102,9 @@ async def upload(file: UploadFile = File(...), device: str = Form(None)):
 
     logger.info("OCR extracted %d characters of text", len(raw_text))
     fields = ocr_engine.parse_fields(raw_text)
+    # engine=hybrid (default): AI + regex per-field rules. ai: AI only. regex: no AI. Any AI failure falls back to regex.
+    fields, engine_info = await asyncio.to_thread(ai_extractor.run_engine, engine, raw_text, fields)
+    logger.info("Engine: requested=%s used=%s note=%s", engine, engine_info["used"], engine_info["note"])
     logger.info("Parsed fields: %s", {k: (v[:60] + '...' if v and len(v) > 60 else v) for k, v in fields.items()})
 
     scores = compliance.score_all_countries(fields, device_rules)
@@ -113,6 +119,7 @@ async def upload(file: UploadFile = File(...), device: str = Form(None)):
         "compliance": scores,
         "best_match": best,
         "device": device_name,
+        "engine": engine_info,
         "udi_check": udi_check,
         "raw_text": raw_text
     })
