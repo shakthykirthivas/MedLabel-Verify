@@ -24,6 +24,7 @@ from datetime import date
 from pathlib import Path
 
 import ai_extractor
+import barcode
 import compliance
 import ocr_engine
 from eval import FIELDS, GT_FILE, ROOT, SAMPLES, get_ocr_text, judge, pct
@@ -58,6 +59,8 @@ def main():
     ap.add_argument("--refresh-ai", action="store_true", help="ignore cached AI answers")
     ap.add_argument("--refresh-ocr", action="store_true", help="ignore cached OCR text")
     ap.add_argument("--delay", type=float, default=4.0, help="seconds between AI calls")
+    ap.add_argument("--barcode", action="store_true",
+                    help="let a decoded barcode override UDI / Lot / Expiry for every engine (as the app does)")
     ap.add_argument("--md", default=str(ROOT / "comparison.md"), help="where to write the markdown table")
     args = ap.parse_args()
 
@@ -97,6 +100,9 @@ def main():
             "ai": ai_fields if ai_fields is not None else regex_fields,
             "hybrid": ai_extractor.merge_hybrid(regex_fields, ai_fields) if ai_fields is not None else regex_fields,
         }
+        if args.barcode:
+            decoded = barcode.decode_image((SAMPLES / name).read_bytes())
+            per_engine = {k: barcode.apply(v, decoded) for k, v in per_engine.items()}
         row = {}
         for engine, fields in per_engine.items():
             outcomes = {}
