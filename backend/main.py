@@ -11,6 +11,7 @@ import compliance
 import udi
 import storage
 import ai_extractor
+import barcode
 
 # Configure logging so OCR debug output is visible
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(name)s] %(levelname)s: %(message)s")
@@ -105,6 +106,13 @@ async def upload(file: UploadFile = File(...), device: str = Form(None),
     # engine=hybrid (default): AI + regex per-field rules. ai: AI only. regex: no AI. Any AI failure falls back to regex.
     fields, engine_info = await asyncio.to_thread(ai_extractor.run_engine, engine, raw_text, fields)
     logger.info("Engine: requested=%s used=%s note=%s", engine, engine_info["used"], engine_info["note"])
+    # A barcode that can be decoded from the image beats OCR for UDI, Lot Number and Expiry Date.
+    decoded = None
+    if (file.content_type or "").startswith("image/"):
+        decoded = await asyncio.to_thread(barcode.decode_image, contents)
+    fields = barcode.apply(fields, decoded)
+    engine_info["barcode"] = bool(decoded)
+    logger.info("Barcode: %s", decoded["udi"] if decoded else "none decoded")
     logger.info("Parsed fields: %s", {k: (v[:60] + '...' if v and len(v) > 60 else v) for k, v in fields.items()})
 
     scores = compliance.score_all_countries(fields, device_rules)
