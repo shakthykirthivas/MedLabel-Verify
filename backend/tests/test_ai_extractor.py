@@ -408,3 +408,14 @@ def test_device_name_is_not_filled_with_a_regex_fragment():
     assert merged["Device Name"] is None
     merged = ai.merge_hybrid(regex, {**{n: None for n in ai.FIELDS}, "Device Name": "AA RADIOPAQUE"})
     assert merged["Device Name"] == "AA RADIOPAQUE"
+
+
+def test_temperature_with_swapped_units_is_dropped():
+    text = "Temperature limit -20\u00b0F - 140\u00b0F (-29\u00b0C - 60\u00b0C) Humidity limitation 10% - 90%"
+    assert not ai.is_supported("Temperature limit -20\u00b0C - 60\u00b0F / 140\u00b0F", text, "Storage Conditions")
+
+
+def test_temperature_with_the_printed_units_is_kept():
+    text = "Temperature limit -20\u00b0F - 140\u00b0F (-29\u00b0C - 60\u00b0C) Humidity limitation 10% - 90%"
+    assert ai.is_supported("Temperature limit -20\u00b0F - 140\u00b0F (-29\u00b0C - 60\u00b0C)", text, "Storage Conditions")
+    assert ai.is_supported("-29\u00b0C - 60\u00b0C", text, "Storage Conditions")
