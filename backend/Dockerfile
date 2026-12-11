@@ -9,6 +9,7 @@ RUN apt-get update && apt-get install -y \
     libxext6 \
     libxrender-dev \
     libgomp1 \
+    libzbar0 \
     poppler-utils \
     && rm -rf /var/lib/apt/lists/*
 
