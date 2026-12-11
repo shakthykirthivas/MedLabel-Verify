@@ -25,6 +25,7 @@ async def lifespan(app: FastAPI):
                     os.getenv("S3_ENDPOINT_URL") or "AWS default")
     else:
         logger.info("Storage: OFF (S3_BUCKET is not set in this process)")
+    logger.info("Barcode reader: %s", "ON" if barcode.BARCODE_OK else "OFF (pyzbar or libzbar0 is missing)")
     yield
 
 app = FastAPI(lifespan=lifespan)
@@ -112,7 +113,12 @@ async def upload(file: UploadFile = File(...), device: str = Form(None),
         decoded = await asyncio.to_thread(barcode.decode_image, contents)
     fields = barcode.apply(fields, decoded)
     engine_info["barcode"] = bool(decoded)
-    logger.info("Barcode: %s", decoded["udi"] if decoded else "none decoded")
+    if decoded:
+        logger.info("Barcode: %s", decoded["udi"])
+    elif not barcode.BARCODE_OK:
+        logger.info("Barcode: reader is OFF (pyzbar or the libzbar0 system library is missing)")
+    else:
+        logger.info("Barcode: none decoded (reader is ON, no GS1 barcode found in this image)")
     logger.info("Parsed fields: %s", {k: (v[:60] + '...' if v and len(v) > 60 else v) for k, v in fields.items()})
 
     scores = compliance.score_all_countries(fields, device_rules)
