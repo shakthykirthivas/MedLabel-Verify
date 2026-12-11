@@ -18,6 +18,7 @@ export default function Home() {
   const [query, setQuery] = useState('');
   const [searchError, setSearchError] = useState('');
   const [cameraOpen, setCameraOpen] = useState(false);
+  const [device, setDevice] = useState('');   // optional: check the label against this device's own rules
   const navigate = useNavigate();
 
   const imageInputRef = useRef(null);
@@ -101,13 +102,13 @@ export default function Home() {
     canvas.toBlob((blob) => {
       closeCamera();
       const file = new File([blob], 'scan_capture.jpg', { type: 'image/jpeg' });
-      navigate('/results', { state: { file } });
+      navigate('/results', { state: { file, device } });
     }, 'image/jpeg', 0.92);
   };
 
   const onFileSelected = (e) => {
     const file = e.target.files[0];
-    if (file) navigate('/results', { state: { file } });
+    if (file) navigate('/results', { state: { file, device } });
     e.target.value = '';
   };
 
@@ -160,6 +161,29 @@ export default function Home() {
                   ⚠ {searchError}
                 </p>
               )}
+            </div>
+
+            {/* Optional device type for a scan */}
+            <div className="hero-reveal" style={{ marginTop: '24px' }}>
+              <label htmlFor="device-select" style={{ display: 'block', fontSize: '12px', fontWeight: 700,
+                letterSpacing: '0.05em', textTransform: 'uppercase', marginBottom: '8px' }}>
+                Device type (optional)
+              </label>
+              <select
+                id="device-select"
+                value={device}
+                onChange={e => setDevice(e.target.value)}
+                style={{
+                  width: '100%', maxWidth: '360px', padding: '12px 14px', fontFamily: 'var(--font-body)',
+                  fontSize: '14px', border: '1px solid var(--color-text)', background: '#fff'
+                }}
+              >
+                <option value="">Not sure — use the general rules</option>
+                {SUPPORTED_DEVICES.map(d => <option key={d} value={d}>{d}</option>)}
+              </select>
+              <p style={{ fontSize: '11px', opacity: 0.55, marginTop: '6px', maxWidth: '360px', lineHeight: 1.5 }}>
+                Choose a device before you scan to check the label against that device's own requirements.
+              </p>
             </div>
 
             {/* Upload Options */}

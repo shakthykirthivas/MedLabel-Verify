@@ -97,6 +97,7 @@ export default function Results() {
 
   const query = params.get('q');
   const file = location.state?.file ?? null;
+  const device = location.state?.device ?? '';
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -112,7 +113,7 @@ export default function Results() {
       </div>
       <Navbar />
       <main className="results-content">
-        {query ? <SearchBlock query={query} /> : <UploadBlock file={file} />}
+        {query ? <SearchBlock query={query} /> : <UploadBlock file={file} device={device} />}
       </main>
       <footer className="footer bg-white border-t-2 border-text pt-24 pb-12">
         <div className="swiss-grid pb-24 border-b border-hairline-light">
@@ -235,7 +236,7 @@ function SearchBlock({ query }) {
   );
 }
 
-function UploadBlock({ file }) {
+function UploadBlock({ file, device }) {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -243,6 +244,7 @@ function UploadBlock({ file }) {
   useEffect(() => {
     const form = new FormData();
     form.append('file', file);
+    if (device) form.append('device', device);
     fetch(`${API_URL}/upload`, { method: 'POST', body: form })
       .then(r => {
         if (!r.ok) throw new Error(`Server error: ${r.status} ${r.statusText}`);
@@ -259,7 +261,7 @@ function UploadBlock({ file }) {
         );
       })
       .finally(() => setLoading(false));
-  }, [file]);
+  }, [file, device]);
 
   if (loading) return <LoadingScreen label="Extracting institutional data..." />;
   if (error) return <ErrorScreen msg={error} />;
@@ -291,6 +293,7 @@ function UploadBlock({ file }) {
             <p className="text-lead mb-12">
               The submitted label has been scanned against global regulatory frameworks.
               Best match found for <span className="font-bold">{FULL_NAMES[best_match]}</span>.
+              {data.device && <> Checked against the requirements for <span className="font-bold">{data.device}</span>.</>}
             </p>
             {bestManual.length > 0 && (
               <p className="text-lead mb-12" style={{ fontSize: '14px', opacity: 0.7 }}>
