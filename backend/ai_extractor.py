@@ -252,6 +252,20 @@ def _word_in_text(word: str, squashed_text: str, text_words: list) -> bool:
 _MARK_VALUE = re.compile(r"^(?:CE|UKCA)(?:\s*(\d{4}))?$", re.IGNORECASE)
 
 
+_DEGREE_VARIANTS = str.maketrans({"º": "°", "˚": "°", "\u2218": "°", "*": "°"})
+_TEMP = re.compile(r"(\d+)\s*°\s*([CFcf])\b")
+
+
+def _temperatures_match(value: str, label_text: str) -> bool:
+    """Every temperature like 60°C in the value must appear in the label with the same unit
+    (the AI sometimes mixes the Celsius and Fahrenheit numbers of one range)."""
+    text = label_text.translate(_DEGREE_VARIANTS)
+    for number, unit in _TEMP.findall(value.translate(_DEGREE_VARIANTS)):
+        if not re.search(rf"(?<!\d){number}\s*°\s*{unit}\b", text, re.IGNORECASE):
+            return False
+    return True
+
+
 def is_supported(value: str, label_text: str, field: str = "") -> bool:
     """True when the value really appears in the label text (ignoring case, spaces, punctuation).
     Otherwise every number in the value must appear in the label text (numbers are where the
@@ -260,6 +274,8 @@ def is_supported(value: str, label_text: str, field: str = "") -> bool:
     squashed_text = _squash(label_text)
     squashed_value = _squash(value)
     if not squashed_value:
+        return False
+    if not _temperatures_match(value, label_text):
         return False
     if squashed_value in squashed_text:
         return True
