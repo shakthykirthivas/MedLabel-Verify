@@ -1,0 +1,21 @@
+import ai_extractor as a
+
+
+def test_manufacturer_address_is_dropped():
+    assert a.clean_manufacturer("Emboss Medical Limited, Kemp House, 160 City Road, London, UK") == "Emboss Medical Limited"
+    assert a.clean_manufacturer("Integra Corp\n11 Cabot Boulevard") == "Integra Corp"
+
+
+def test_company_suffix_is_kept():
+    assert a.clean_manufacturer("Acme Medical, Inc., 5 Main St") == "Acme Medical, Inc."
+
+
+def test_regex_junk_is_removed_in_hybrid():
+    out = a.merge_hybrid({"Lot Number": "code", "UK Responsible Person": "]",
+                          "Manufacturer": "Class I general medical"}, {})
+    assert out["Lot Number"] is None and out["UK Responsible Person"] is None and out["Manufacturer"] is None
+
+
+def test_real_values_survive():
+    out = a.merge_hybrid({"Lot Number": "33A"}, {"Manufacturer": "OLYMPUS MEDICAL SYSTEMS CORP."})
+    assert out["Lot Number"] == "33A" and out["Manufacturer"] == "OLYMPUS MEDICAL SYSTEMS CORP."

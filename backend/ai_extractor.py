@@ -68,7 +68,7 @@ Do not translate, reformat or correct it.
 Field meanings:
 - Device Name: the product name.
 - Manufacturer: the company that makes the device (the factory icon / "Manufactured by" line). \
-A company printed next to the manufacturer symbol is the Manufacturer even if its name ends in "(UK) Ltd".
+A company printed next to the manufacturer symbol is the Manufacturer even if its name ends in "(UK) Ltd". Give the company name only, never its street address.
 - UDI: the human-readable barcode text, for example (01)00643169862999(17)230224(10)ABC123.
 - Lot Number: the lot or batch code after "LOT" or "Batch".
 - Expiry Date: the use-by / expiry date.
@@ -355,15 +355,51 @@ AI_FIRST = ("Device Name", "Manufacturer", "UDI", "Expiry Date", "Warnings", "St
 NO_REGEX_FALLBACK = ("Device Name",)
 
 
+_COMPANY_SUFFIX = re.compile(r"^(inc|incorporated|ltd|limited|llc|l\.l\.c|corp|corporation|co|gmbh|ag|sa|s\.a|bv|b\.v|plc|uab|kk|pty|pte|oy|ab|as|srl|spa)\b\.?", re.I)
+
+
+def clean_manufacturer(value):
+    """Keep the company name only: drop a street address that follows it."""
+    if not isinstance(value, str):
+        return value
+    first = value.strip().splitlines()[0].strip() if value.strip() else ""
+    parts = [p.strip() for p in first.split(",")]
+    kept = [parts[0]]
+    for part in parts[1:]:
+        if _COMPANY_SUFFIX.match(part):          # "Acme, Inc." stays together
+            kept.append(part)
+            continue
+        break
+    return ", ".join(kept).strip(" ,;") or value
+
+
+def plausible(name: str, value) -> bool:
+    """Reject obvious junk that the regex fallback sometimes picks up."""
+    if not isinstance(value, str):
+        return True
+    v = value.strip()
+    if name == "Lot Number":
+        return bool(re.search(r"\d", v))                       # a lot always has a digit
+    if name == "UK Responsible Person":
+        return len(re.findall(r"[A-Za-z]", v)) >= 6
+    if name == "Manufacturer":
+        return len(re.findall(r"[A-Za-z]", v)) >= 4 and not re.match(r"(?i)class\s+[iv]+\b", v)
+    return True
+
+
 def merge_hybrid(regex_fields: dict, ai_fields: dict) -> dict:
     """Hybrid: for each field the preferred engine wins; the other one only fills a gap."""
     merged = dict(regex_fields)
+    for name in ("Lot Number", "UK Responsible Person", "Manufacturer"):
+        if merged.get(name) and not plausible(name, merged[name]):
+            merged[name] = None
+    regex_fields = dict(merged)
     for name in FIELDS:
         rx = (regex_fields.get(name) or "").strip() if isinstance(regex_fields.get(name), str) else regex_fields.get(name)
         ai_value = ai_fields.get(name)
         if name in AI_FIRST:
             if ai_value:
-                merged[name] = ai_value
+                merged[name] = clean_manufacturer(ai_value) if name == "Manufacturer" else ai_value
             elif name in NO_REGEX_FALLBACK:
                 merged[name] = None
         elif not rx and ai_value:

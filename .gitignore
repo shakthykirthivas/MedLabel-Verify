@@ -22,3 +22,6 @@ samples/*.pdf
 backend/setkey.bat
 eval_engines_results.json
 samples/.ai_cache/
+
+samples/.llama_cache/
+ocr_engines_results.json
