@@ -16,6 +16,12 @@ import logging
 logger = logging.getLogger(__name__)
 
 
+MAX_SIDE = int(os.getenv("OCR_MAX_SIDE", "2000"))                 # longest side of the working image
+UK_PASS_MAX_SIDE = int(os.getenv("OCR_UK_PASS_MAX_SIDE", "4600")) # longest side after the 4x UK pass
+CROP_MAX_SIDE = int(os.getenv("OCR_CROP_MAX_SIDE", "6000"))        # longest side of a zoomed crop
+OCR_MODE = os.getenv("OCR_MODE", "full").strip().lower()          # "full" (default) or "fast"
+
+
 def _locate_tesseract() -> str | None:
     """Find the tesseract binary across Windows / macOS / Linux.
 
@@ -690,6 +696,14 @@ def _ocr_image(file_bytes: bytes) -> str:
     img_gray = img.convert('L')
     width, height = img_gray.size
 
+    # Phone photos can be 4000+ px wide; every pass below enlarges the image again, so cap the
+    # working size first. Images up to MAX_SIDE px (all the samples) are left exactly as they are.
+    longest = max(width, height)
+    if longest > MAX_SIDE:
+        shrink = MAX_SIDE / longest
+        img_gray = img_gray.resize((int(width * shrink), int(height * shrink)), Image.LANCZOS)
+        width, height = img_gray.size
+
     # ── Pass A: moderate scale (~3000px) ──────────────────────────────────────
     # Good for large titles, symbols and overall layout — picks the primary text.
     scale = min(4.0, max(1.0, 3000 / max(width, 1)))
@@ -699,11 +713,12 @@ def _ocr_image(file_bytes: bytes) -> str:
     results = []
     results.append(pytesseract.image_to_string(img_sharp, config='--oem 3 --psm 6'))
 
-    img_enhanced = ImageEnhance.Contrast(img_up).enhance(2.0)
-    img_thresh = img_enhanced.point(lambda x: 0 if x < 140 else 255, '1')
-    results.append(pytesseract.image_to_string(img_thresh, config='--oem 3 --psm 6'))
+    if OCR_MODE != "fast":              # fast mode keeps only the main read
+        img_enhanced = ImageEnhance.Contrast(img_up).enhance(2.0)
+        img_thresh = img_enhanced.point(lambda x: 0 if x < 140 else 255, '1')
+        results.append(pytesseract.image_to_string(img_thresh, config='--oem 3 --psm 6'))
 
-    results.append(pytesseract.image_to_string(img_sharp, config='--oem 3 --psm 4'))
+        results.append(pytesseract.image_to_string(img_sharp, config='--oem 3 --psm 4'))
 
     # Primary text = the fullest moderate-scale read (keeps titles & layout).
     best = max(results, key=lambda r: len(r.strip()))
@@ -731,7 +746,8 @@ def _ocr_image(file_bytes: bytes) -> str:
     # full-label scans. A 4x sparse-text read recovers them; only UK-related
     # lines are appended so other fields are not disturbed.
     try:
-        big = img_gray.resize((width * 4, height * 4), Image.LANCZOS).filter(ImageFilter.SHARPEN)
+        grow = min(4.0, UK_PASS_MAX_SIDE / max(width, height))
+        big = img_gray.resize((int(width * grow), int(height * grow)), Image.LANCZOS).filter(ImageFilter.SHARPEN)
         uk_txt = pytesseract.image_to_string(big, config="--oem 3 --psm 11")
         uk_lines = [l.strip() for l in uk_txt.splitlines()
                     if re.search(r"UK[\s\-]*RP|United\s*Kingdom|\b[A-Z]{1,2}\d{1,2}\s?\d[A-Z]{2}\b", l)]
@@ -776,7 +792,8 @@ def _recover_blocks(img_gray) -> str:
         cw, ch = crop.size
         if cw < 10 or ch < 10:
             continue
-        big = crop.resize((cw * 5, ch * 5), Image.LANCZOS).filter(ImageFilter.SHARPEN)
+        zoom = min(5.0, CROP_MAX_SIDE / max(cw, ch, 1))
+        big = crop.resize((max(1, int(cw * zoom)), max(1, int(ch * zoom))), Image.LANCZOS).filter(ImageFilter.SHARPEN)
         try:
             chunks.append(pytesseract.image_to_string(big, config='--oem 3 --psm 6'))
         except Exception:
@@ -828,7 +845,8 @@ def _recover_gs1(img_gray) -> str:
         cw, ch = crop.size
         if cw < 10 or ch < 10:
             continue
-        big = crop.resize((cw * 5, ch * 5), Image.LANCZOS).filter(ImageFilter.SHARPEN)
+        zoom = min(5.0, CROP_MAX_SIDE / max(cw, ch, 1))
+        big = crop.resize((max(1, int(cw * zoom)), max(1, int(ch * zoom))), Image.LANCZOS).filter(ImageFilter.SHARPEN)
         try:
             txt = pytesseract.image_to_string(
                 big,

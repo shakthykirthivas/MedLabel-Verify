@@ -11,6 +11,7 @@ import compliance
 import udi
 import storage
 import ai_extractor
+import llama_parse_engine
 import barcode
 
 # Configure logging so OCR debug output is visible
@@ -59,10 +60,13 @@ async def requirements():
 
 @app.post("/upload")
 async def upload(file: UploadFile = File(...), device: str = Form(None),
-                 engine: str = Query("hybrid", pattern="^(regex|ai|hybrid)$")):
+                 engine: str = Query(None, pattern="^(regex|ai|hybrid|llamaparse)$"),
+                 tier: str = Query(None, pattern="^(fast|cost_effective|agentic|agentic_plus)$")):
     logger.info("Upload received: filename=%s, content_type=%s", file.filename, file.content_type)
     contents = await file.read()
     logger.info("File size: %d bytes", len(contents))
+    if engine is None:      # default: LlamaParse when it is set up (key + library), otherwise the Tesseract hybrid
+        engine = "llamaparse" if llama_parse_engine.is_available() else "hybrid"
 
     # Optional: the user picked a device first -> use that device's own requirements.
     picked = await database.get_device_rules(device) if device else None
@@ -83,7 +87,25 @@ async def upload(file: UploadFile = File(...), device: str = Form(None),
         result["image_url"] = await storage.get_url_async(s3_key)
         return result
 
-    raw_text = ocr_engine.extract_text(contents, file.content_type)
+    # engine=llamaparse reads the label with LlamaParse; if that fails, Tesseract is used instead.
+    # The extraction step after it is the normal hybrid one.
+    ocr_info = {"source": "tesseract", "tier": None, "pages": None, "seconds": None,
+                "credits": None, "credits_estimated": False, "note": None}
+    raw_text = ""
+    if engine == "llamaparse":
+        lp = await asyncio.to_thread(llama_parse_engine.parse, contents, file.filename,
+                                     file.content_type, tier, sha256)
+        if lp["ok"]:
+            raw_text = lp["text"]
+            ocr_info.update(source="llamaparse", tier=lp["tier"], pages=lp["pages"], seconds=lp["seconds"],
+                            credits=lp["credits"], credits_estimated=lp["credits_estimated"])
+            if lp["error"]:
+                ocr_info["note"] = f"LlamaParse partly failed ({lp['error']})."
+        else:
+            ocr_info["note"] = f"LlamaParse unavailable ({lp['error']}); used Tesseract instead."
+            logger.warning("LlamaParse unavailable (%s); falling back to Tesseract", lp["error"])
+    if not raw_text.strip():
+        raw_text = ocr_engine.extract_text(contents, file.content_type)
     if not raw_text or not raw_text.strip():
         logger.warning("OCR returned empty text for file: %s", file.filename)
         return await finish({
@@ -105,7 +127,15 @@ async def upload(file: UploadFile = File(...), device: str = Form(None),
     logger.info("OCR extracted %d characters of text", len(raw_text))
     fields = ocr_engine.parse_fields(raw_text)
     # engine=hybrid (default): AI + regex per-field rules. ai: AI only. regex: no AI. Any AI failure falls back to regex.
-    fields, engine_info = await asyncio.to_thread(ai_extractor.run_engine, engine, raw_text, fields)
+    extraction = "hybrid" if engine == "llamaparse" else engine
+    fields, engine_info = await asyncio.to_thread(ai_extractor.run_engine, extraction, raw_text, fields)
+    engine_info["requested"] = engine
+    engine_info["ocr"] = ocr_info
+    symbols = llama_parse_engine.detect_symbols(raw_text) if ocr_info["source"] == "llamaparse" else []
+    if symbols:     # the symbols the parser saw are warnings too: list them with what the AI read
+        fields["Warnings"] = llama_parse_engine.merge_warnings(fields.get("Warnings"), symbols) or fields.get("Warnings")
+    logger.info("OCR source: %s tier=%s pages=%s seconds=%s credits=%s note=%s", ocr_info["source"], ocr_info["tier"],
+                ocr_info["pages"], ocr_info["seconds"], ocr_info["credits"], ocr_info["note"])
     logger.info("Engine: requested=%s used=%s note=%s", engine, engine_info["used"], engine_info["note"])
     # A barcode that can be decoded from the image beats OCR for UDI, Lot Number and Expiry Date.
     decoded = None
@@ -134,6 +164,7 @@ async def upload(file: UploadFile = File(...), device: str = Form(None),
         "best_match": best,
         "device": device_name,
         "engine": engine_info,
+        "symbols": symbols,
         "udi_check": udi_check,
         "raw_text": raw_text
     })

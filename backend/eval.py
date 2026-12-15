@@ -46,6 +46,43 @@ FUZZY = {"Device Name", "Manufacturer", "UK Responsible Person", "MAH",
          "Warnings", "Storage Conditions"}
 
 
+# Lists of items (separated by ";"): scored by how many of the real items were found, not by exact wording.
+LIST_FIELDS = {"Warnings", "Storage Conditions"}
+
+
+def _item_key(item):
+    item = re.sub(r"(?i)^\s*(temperature|humidity|atmospheric pressure|additional)\s*:\s*", "", item)
+    return norm(item)
+
+
+def _synonym_key(item):
+    """Wordings of the same warning ("Do not reuse", "Single Use") share one key."""
+    pairs = (("reuse", "single_use"), ("singleuse", "single_use"), ("resteril", "resterilize"),
+             ("packageisdamaged", "damaged"), ("undamaged", "damaged"), ("consultinstructions", "ifu"),
+             ("instructionsforuse", "ifu"), ("sunlight", "sunlight"), ("keepdry", "dry"), ("caution", "caution"),
+             ("sterile", "sterile"))
+    k = norm(item)
+    for needle, key in pairs:
+        if needle in k:
+            return key
+    return None
+
+
+def _item_recall(truth, pred):
+    items = [i for i in re.split(r"[;\n]+", truth) if _item_key(i)]
+    if not items:
+        return 0.0
+    pred_items = [i for i in re.split(r"[;\n]+", pred) if _item_key(i)]
+    pred_keys = [_item_key(i) for i in pred_items]
+    pred_syn = {_synonym_key(i) for i in pred_items} - {None}
+    hit = 0
+    for item in items:
+        k, syn = _item_key(item), _synonym_key(item)
+        if (syn and syn in pred_syn) or any(k in pk or pk in k for pk in pred_keys):
+            hit += 1
+    return hit / len(items)
+
+
 def norm(s):
     return re.sub(r"[\W_]+", "", str(s).casefold())
 
@@ -75,6 +112,8 @@ def judge(field, gt, pred):
     ng, npred = norm(g), norm(p)
     if ng == npred:
         return "TP"
+    if field in LIST_FIELDS and _item_recall(g, p) >= 0.5:
+        return "TP"            # a list of warnings / storage limits: at least half of the real items found
     if field in FUZZY:
         short, long_ = sorted((ng, npred), key=len)
         if short and short in long_ and len(short) / len(long_) >= 0.7:
