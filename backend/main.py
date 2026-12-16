@@ -129,6 +129,7 @@ async def upload(file: UploadFile = File(...), device: str = Form(None),
     # engine=hybrid (default): AI + regex per-field rules. ai: AI only. regex: no AI. Any AI failure falls back to regex.
     extraction = "hybrid" if engine == "llamaparse" else engine
     fields, engine_info = await asyncio.to_thread(ai_extractor.run_engine, extraction, raw_text, fields)
+    fields = {k: ai_extractor.strip_markdown(v) for k, v in fields.items()}
     engine_info["requested"] = engine
     engine_info["ocr"] = ocr_info
     symbols = llama_parse_engine.detect_symbols(raw_text) if ocr_info["source"] == "llamaparse" else []
