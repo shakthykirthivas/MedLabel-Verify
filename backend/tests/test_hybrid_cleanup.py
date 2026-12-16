@@ -19,3 +19,9 @@ def test_regex_junk_is_removed_in_hybrid():
 def test_real_values_survive():
     out = a.merge_hybrid({"Lot Number": "33A"}, {"Manufacturer": "OLYMPUS MEDICAL SYSTEMS CORP."})
     assert out["Lot Number"] == "33A" and out["Manufacturer"] == "OLYMPUS MEDICAL SYSTEMS CORP."
+
+
+def test_markdown_is_stripped_from_values():
+    assert a.strip_markdown("# HANDYNEB SMART - Piston Nebulizer") == "HANDYNEB SMART - Piston Nebulizer"
+    assert a.strip_markdown("**MEDTECH** LIFE") == "MEDTECH LIFE"
+    assert a.strip_markdown(None) is None

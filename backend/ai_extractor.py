@@ -373,6 +373,15 @@ def clean_manufacturer(value):
     return ", ".join(kept).strip(" ,;") or value
 
 
+def strip_markdown(value):
+    """LlamaParse writes markdown: "# Title", "**bold**". Values should be plain text."""
+    if not isinstance(value, str):
+        return value
+    cleaned = re.sub(r"\*\*|__|`", "", value)
+    cleaned = re.sub(r"(?m)^\s*#{1,6}\s+", "", cleaned)
+    return cleaned.strip() or value
+
+
 def plausible(name: str, value) -> bool:
     """Reject obvious junk that the regex fallback sometimes picks up."""
     if not isinstance(value, str):
