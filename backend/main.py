@@ -13,6 +13,7 @@ import storage
 import ai_extractor
 import llama_parse_engine
 import barcode
+import rules_engine
 
 # Configure logging so OCR debug output is visible
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(name)s] %(levelname)s: %(message)s")
@@ -57,6 +58,11 @@ async def requirements():
         }
         for country, fields in compliance.COUNTRY_RULES.items()
     }
+
+@app.get("/rules")
+async def rules():
+    """The label rules per country, with their sources (rules.json)."""
+    return {"about": rules_engine.about(), "rules": rules_engine.load_rules()}
 
 @app.post("/upload")
 async def upload(file: UploadFile = File(...), device: str = Form(None),
@@ -166,6 +172,7 @@ async def upload(file: UploadFile = File(...), device: str = Form(None),
         "device": device_name,
         "engine": engine_info,
         "symbols": symbols,
+        "explanations": rules_engine.evaluate(fields),
         "udi_check": udi_check,
         "raw_text": raw_text
     })

@@ -1,0 +1,321 @@
+{
+  "_about": "Label rules per country. Every rule's source.status says how it was checked: 'read' = the source page was read when this file was written; 'not_confirmed' = taken from a secondary summary or not opened, so check it by hand before relying on it. 'why' and 'how_to_fix' restate the rule only. They are not legal advice. Japan: the official law site could not be opened directly when this file was written, so every Japan rule is unconfirmed.",
+  "USA": [
+    {
+      "id": "usa-rx-only",
+      "title": "Prescription statement",
+      "field": "Rx Only",
+      "severity": "critical",
+      "why": "A prescription device must carry the statement \"Rx only\" (or the Rx symbol with \"only\"), or the full caution: \"Caution: Federal law restricts this device to sale by or on the order of a physician\" (or another licensed practitioner). Surgical instruments are excluded.",
+      "how_to_fix": "Print \"Rx only\" on the label, or the full caution sentence. If the device is not a prescription device, this rule does not apply.",
+      "source": {
+        "reference": "21 CFR 801.109(b)(1)",
+        "url": "https://www.ecfr.gov/current/title-21/chapter-I/subchapter-H/part-801",
+        "status": "read"
+      },
+      "condition": "Only for prescription devices."
+    },
+    {
+      "id": "usa-udi",
+      "title": "Unique Device Identifier (UDI)",
+      "field": "UDI",
+      "severity": "critical",
+      "why": "The label of every medical device, and every device package, must bear a Unique Device Identifier, unless an exception applies.",
+      "how_to_fix": "Add the UDI to the label and to the package. Check 801.30, 801.45 and 801.128(f)(2) for exceptions.",
+      "source": {
+        "reference": "21 CFR 801.20(a)",
+        "url": "https://www.ecfr.gov/current/title-21/chapter-I/subchapter-H/part-801",
+        "status": "read"
+      },
+      "condition": "Unless an exception applies."
+    },
+    {
+      "id": "usa-manufacturer",
+      "title": "Manufacturer, packer or distributor",
+      "field": "Manufacturer",
+      "severity": "critical",
+      "why": "A packaged device label must state, conspicuously, the name and place of business of the manufacturer, packer or distributor. If that company did not make the device, the name needs a phrase such as \"Manufactured for\" or \"Distributed by\".",
+      "how_to_fix": "Print the company name with its street address, city, state and ZIP code. Add \"Manufactured for\" or \"Distributed by\" if it is not the manufacturer.",
+      "source": {
+        "reference": "21 CFR 801.1",
+        "url": "https://www.ecfr.gov/current/title-21/chapter-I/subchapter-H/part-801",
+        "status": "read"
+      }
+    },
+    {
+      "id": "usa-english",
+      "title": "English text and symbols",
+      "field": "manual",
+      "severity": "major",
+      "why": "Required label information must be in English. A symbol must have English explanatory text next to it, unless it comes from an FDA-recognized standard and is explained in a symbols glossary. If any foreign language is used on the label, all required information must also appear in that language.",
+      "how_to_fix": "Check by eye that required statements are in English and that each symbol has English text or is listed in a symbols glossary.",
+      "source": {
+        "reference": "21 CFR 801.15(c)",
+        "url": "https://www.ecfr.gov/current/title-21/chapter-I/subchapter-H/part-801",
+        "status": "read"
+      }
+    },
+    {
+      "id": "usa-prominence",
+      "title": "Prominence of required statements",
+      "field": "manual",
+      "severity": "minor",
+      "why": "Required label information must be placed where it is seen under normal purchase conditions, in readable type with enough contrast, and not crowded by other matter.",
+      "how_to_fix": "Check by eye that required statements are not hidden on a back panel, too small, or crowded out by other text.",
+      "source": {
+        "reference": "21 CFR 801.15(a)",
+        "url": "https://www.ecfr.gov/current/title-21/chapter-I/subchapter-H/part-801",
+        "status": "read"
+      }
+    }
+  ],
+  "UK": [
+    {
+      "id": "uk-marking",
+      "title": "UKCA or CE marking",
+      "field": [
+        "UKCA Mark",
+        "CE Mark"
+      ],
+      "severity": "critical",
+      "why": "A device on the Great Britain market must have a UKCA marking or a CE marking, depending on the legislation it was certified under. CE-marked devices are accepted for a limited time: until certificate expiry or 30 June 2028 (EU MDD/AIMDD devices), or 30 June 2030 (EU MDR devices).",
+      "how_to_fix": "Add the UKCA mark (or, while still allowed, the CE mark) to the label. Show the body number next to it if a notified or approved body was involved.",
+      "source": {
+        "reference": "MHRA: Regulating medical devices in the UK",
+        "url": "https://www.gov.uk/guidance/regulating-medical-devices-in-the-uk",
+        "status": "read"
+      }
+    },
+    {
+      "id": "uk-body-number",
+      "title": "Approved or notified body number",
+      "field": "manual",
+      "severity": "minor",
+      "why": "Where an approved or notified body was involved, its number must appear next to the mark.",
+      "how_to_fix": "Check by eye that the body number follows the UKCA or CE mark when one is required.",
+      "source": {
+        "reference": "MHRA: Regulating medical devices in the UK",
+        "url": "https://www.gov.uk/guidance/regulating-medical-devices-in-the-uk",
+        "status": "read"
+      }
+    },
+    {
+      "id": "uk-rp",
+      "title": "UK Responsible Person",
+      "field": "UK Responsible Person",
+      "severity": "critical",
+      "why": "When a UKCA mark is used (including dual-marked devices) and the manufacturer is outside the UK, the name and address of the UK Responsible Person must be on the label, the packaging or the instructions for use. For CE-only devices this is not required.",
+      "how_to_fix": "Add the UK Responsible Person's name and address to the label, the packaging or the instructions for use.",
+      "source": {
+        "reference": "MHRA: Regulating medical devices in the UK",
+        "url": "https://www.gov.uk/guidance/regulating-medical-devices-in-the-uk",
+        "status": "read"
+      },
+      "skip_if": {
+        "has": [
+          "CE Mark"
+        ],
+        "lacks": [
+          "UKCA Mark"
+        ]
+      }
+    },
+    {
+      "id": "uk-manufacturer",
+      "title": "Manufacturer name and address",
+      "field": "Manufacturer",
+      "severity": "major",
+      "why": "The label must identify the manufacturer by name and address.",
+      "how_to_fix": "Print the manufacturer's name and full address on the label.",
+      "source": {
+        "reference": "UK MDR 2002, labelling particulars (information supplied by the manufacturer). Open the full text and search for 'batch code'. The Schedule 2A page alone does not contain the wording.",
+        "url": "https://www.legislation.gov.uk/uksi/2002/618/data.html",
+        "status": "not_confirmed"
+      }
+    },
+    {
+      "id": "uk-lot-expiry",
+      "title": "Batch or serial number and expiry date",
+      "field": "Lot Number",
+      "severity": "major",
+      "why": "Where applicable, the label must show a batch code or serial number and, for devices with a limited life, a use-by date.",
+      "how_to_fix": "Add the batch (LOT) or serial number and, if the device has a limited life, the use-by date.",
+      "source": {
+        "reference": "UK MDR 2002, labelling particulars (information supplied by the manufacturer). Open the full text and search for 'batch code'. The Schedule 2A page alone does not contain the wording.",
+        "url": "https://www.legislation.gov.uk/uksi/2002/618/data.html",
+        "status": "not_confirmed"
+      },
+      "condition": "Where applicable (a use-by date only for devices with a limited life)."
+    }
+  ],
+  "India": [
+    {
+      "id": "in-manufacturer",
+      "title": "Manufacturer name and premises address",
+      "field": "Manufacturer",
+      "severity": "critical",
+      "why": "The label must show the manufacturer's name and the address of the manufacturing premises.",
+      "how_to_fix": "Print the manufacturer's name and the address of the factory (not only the head office).",
+      "source": {
+        "reference": "Medical Devices Rules 2017, Rule 44(c)",
+        "url": "https://cdsco.gov.in/opencms/resources/UploadCDSCOWeb/2022/m_device/mdr,%202017%20(1).pdf",
+        "status": "read"
+      }
+    },
+    {
+      "id": "in-licence",
+      "title": "Manufacturing or import licence number",
+      "field": "License Numbers",
+      "severity": "critical",
+      "why": "A domestic device must show its manufacturing licence number, preceded by \"Manufacturing Licence Number\", \"Mfg. Lic. No.\" or \"M.L.\". An imported device must show the import licence number, the importer's name and address, and the manufacturing premises address (stickers are allowed).",
+      "how_to_fix": "Print the licence number with one of the accepted prefixes. For imports, add the import licence number and importer details, on a sticker if needed.",
+      "source": {
+        "reference": "Medical Devices Rules 2017, Rule 44(m) and (n)",
+        "url": "https://cdsco.gov.in/opencms/resources/UploadCDSCOWeb/2022/m_device/mdr,%202017%20(1).pdf",
+        "status": "read"
+      }
+    },
+    {
+      "id": "in-lot",
+      "title": "Batch or lot number",
+      "field": "Lot Number",
+      "severity": "major",
+      "why": "The label must show the batch or lot number, preceded by \"Lot No.\", \"Lot\", \"Batch No.\" or \"B. No.\".",
+      "how_to_fix": "Print the lot or batch number after one of those prefixes.",
+      "source": {
+        "reference": "Medical Devices Rules 2017, Rule 44(g)",
+        "url": "https://cdsco.gov.in/opencms/resources/UploadCDSCOWeb/2022/m_device/mdr,%202017%20(1).pdf",
+        "status": "read"
+      }
+    },
+    {
+      "id": "in-dates",
+      "title": "Manufacture and expiry date",
+      "field": "Expiry Date",
+      "severity": "major",
+      "why": "The label must show the month and year of manufacture and the expiry date (or shelf life). The expiry date must be preceded by \"Expiry date\" or \"Shelf Life\". For sterile devices, the sterilisation date may be used as the manufacture date. Some stable non-sterile devices may not need an expiry date.",
+      "how_to_fix": "Print the manufacture month/year and \"Expiry date\" (or \"Shelf Life\") on the label.",
+      "source": {
+        "reference": "Medical Devices Rules 2017, Rule 44(e)",
+        "url": "https://cdsco.gov.in/opencms/resources/UploadCDSCOWeb/2022/m_device/mdr,%202017%20(1).pdf",
+        "status": "read"
+      },
+      "condition": "Some stable non-sterile devices may not need an expiry date."
+    },
+    {
+      "id": "in-storage",
+      "title": "Storage and handling conditions",
+      "field": "Storage Conditions",
+      "severity": "minor",
+      "why": "Where applicable, the label must show special storage or handling conditions.",
+      "how_to_fix": "Print the storage temperature, humidity or handling instructions if the device needs them.",
+      "source": {
+        "reference": "Medical Devices Rules 2017, Rule 44(h)",
+        "url": "https://cdsco.gov.in/opencms/resources/UploadCDSCOWeb/2022/m_device/mdr,%202017%20(1).pdf",
+        "status": "read"
+      },
+      "condition": "Only if the device needs special storage or handling."
+    },
+    {
+      "id": "in-warnings",
+      "title": "Warnings and single-use indication",
+      "field": "Warnings",
+      "severity": "minor",
+      "why": "Where relevant, the label must show warnings or precautions, and an indication if the device is for single use.",
+      "how_to_fix": "Add the warnings or precautions, and a single-use statement if it applies.",
+      "source": {
+        "reference": "Medical Devices Rules 2017, Rule 44(j) and (k)",
+        "url": "https://cdsco.gov.in/opencms/resources/UploadCDSCOWeb/2022/m_device/mdr,%202017%20(1).pdf",
+        "status": "read"
+      },
+      "condition": "Where relevant."
+    }
+  ],
+  "Japan": [
+    {
+      "id": "jp-mah",
+      "title": "Marketing authorization holder (MAH)",
+      "field": "MAH",
+      "severity": "critical",
+      "why": "The label must show the name and address of the Japan-based marketing authorization holder, not only the foreign manufacturer.",
+      "how_to_fix": "Print the MAH's name and address in Japanese on the label.",
+      "source": {
+        "reference": "PMD Act (Act on Securing Quality, Efficacy and Safety of Products Including Pharmaceuticals and Medical Devices), Article 63 - on the Japanese Law Translation site, search for the Act's name and open Article 63",
+        "url": "https://www.japaneselawtranslation.go.jp/en/",
+        "status": "not_confirmed",
+        "also": "https://www.freyrsolutions.com/blog/latest-amendment-in-the-medical-device-labeling-requirements-in-japan"
+      }
+    },
+    {
+      "id": "jp-language",
+      "title": "Japanese-language label",
+      "field": "manual",
+      "severity": "critical",
+      "why": "The required label items must be in Japanese.",
+      "how_to_fix": "Check by eye that the required items are printed in Japanese.",
+      "source": {
+        "reference": "PMD Act (Act on Securing Quality, Efficacy and Safety of Products Including Pharmaceuticals and Medical Devices), Article 63 - on the Japanese Law Translation site, search for the Act's name and open Article 63",
+        "url": "https://www.japaneselawtranslation.go.jp/en/",
+        "status": "not_confirmed",
+        "also": "https://www.freyrsolutions.com/blog/latest-amendment-in-the-medical-device-labeling-requirements-in-japan"
+      }
+    },
+    {
+      "id": "jp-number",
+      "title": "Approval, certification or notification number",
+      "field": "License Numbers",
+      "severity": "critical",
+      "why": "The label must show the approval (shonin), certification (ninsho) or notification number for the device.",
+      "how_to_fix": "Print the approval, certification or notification number on the label.",
+      "source": {
+        "reference": "PMD Act (Act on Securing Quality, Efficacy and Safety of Products Including Pharmaceuticals and Medical Devices), Article 63 - on the Japanese Law Translation site, search for the Act's name and open Article 63",
+        "url": "https://www.japaneselawtranslation.go.jp/en/",
+        "status": "not_confirmed",
+        "also": "https://www.freyrsolutions.com/blog/latest-amendment-in-the-medical-device-labeling-requirements-in-japan"
+      }
+    },
+    {
+      "id": "jp-name",
+      "title": "Device name",
+      "field": "Device Name",
+      "severity": "major",
+      "why": "The label must show the device name as it appears on the approval or certification.",
+      "how_to_fix": "Print the registered device name, in Japanese, exactly as approved.",
+      "source": {
+        "reference": "PMD Act (Act on Securing Quality, Efficacy and Safety of Products Including Pharmaceuticals and Medical Devices), Article 63 - on the Japanese Law Translation site, search for the Act's name and open Article 63",
+        "url": "https://www.japaneselawtranslation.go.jp/en/",
+        "status": "not_confirmed",
+        "also": "https://www.freyrsolutions.com/blog/latest-amendment-in-the-medical-device-labeling-requirements-in-japan"
+      }
+    },
+    {
+      "id": "jp-lot",
+      "title": "Manufacturing or lot number",
+      "field": "Lot Number",
+      "severity": "major",
+      "why": "The label must show a manufacturing or lot number for traceability.",
+      "how_to_fix": "Print the lot or manufacturing number on the label.",
+      "source": {
+        "reference": "PMD Act (Act on Securing Quality, Efficacy and Safety of Products Including Pharmaceuticals and Medical Devices), Article 63 - on the Japanese Law Translation site, search for the Act's name and open Article 63",
+        "url": "https://www.japaneselawtranslation.go.jp/en/",
+        "status": "not_confirmed",
+        "also": "https://www.freyrsolutions.com/blog/latest-amendment-in-the-medical-device-labeling-requirements-in-japan"
+      }
+    },
+    {
+      "id": "jp-expiry",
+      "title": "Expiry or manufacture date",
+      "field": "Expiry Date",
+      "severity": "major",
+      "why": "If the device has a defined shelf life, the label must show an expiry date or manufacture date.",
+      "how_to_fix": "Print the expiry date (or manufacture date) on the label.",
+      "source": {
+        "reference": "PMD Act (Act on Securing Quality, Efficacy and Safety of Products Including Pharmaceuticals and Medical Devices), Article 63 - on the Japanese Law Translation site, search for the Act's name and open Article 63",
+        "url": "https://www.japaneselawtranslation.go.jp/en/",
+        "status": "not_confirmed",
+        "also": "https://www.freyrsolutions.com/blog/latest-amendment-in-the-medical-device-labeling-requirements-in-japan"
+      },
+      "condition": "Only if the device has a defined shelf life."
+    }
+  ]
+}

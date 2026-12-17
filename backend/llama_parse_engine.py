@@ -204,7 +204,7 @@ SYMBOLS = [
     ("humidity_limit", "Humidity limitation", "5.3.8", r"\[symbol:\s*humidity limitation\]|humidity limitation|\d+\s*%\s*[-–]\s*\d+\s*%"),
     ("pressure_limit", "Atmospheric pressure limitation", "5.3.9",
      r"\[symbol:\s*atmospheric pressure[^\]]*\]|atmospheric pressure|\d+\s*hPa"),
-    ("medical_device", "Medical device", "5.7.7", r"\[symbol:\s*medical device\]|\bMD\b"),
+    ("medical_device", "Medical device", "5.7.7", r"\[symbol:\s*(?:MD )?medical device\]|(?<![/\w-])MD(?![/\w-])"),
     ("udi", "Unique device identifier", "5.7.10", r"\[symbol:\s*unique device identifier\]|\bUDI\b"),
     ("ce_mark", "CE mark", "-", r"\[symbol:\s*CE mark\]|\bC[E€]\s*\d{4}\b|\bCE\b"),
     ("ukca_mark", "UKCA mark", "-", r"\[symbol:\s*UKCA mark\]|\bUKCA\b"),

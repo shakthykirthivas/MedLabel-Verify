@@ -218,3 +218,10 @@ def test_two_simultaneous_requests_for_one_file_parse_once(monkeypatch):
     [t.start() for t in threads]
     [t.join() for t in threads]
     assert len(fake.calls) == 1 and len(outs) == 2 and all(o["ok"] for o in outs)
+
+
+def test_md_inside_a_licence_number_is_not_the_medical_device_symbol():
+    names = [s["name"] for s in lp.detect_symbols("M.L - MFG/MD/2023/000105")]
+    assert "Medical device" not in names
+    names = [s["name"] for s in lp.detect_symbols("CE MD IP21")]
+    assert "Medical device" in names
