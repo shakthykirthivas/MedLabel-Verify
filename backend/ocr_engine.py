@@ -161,6 +161,8 @@ def parse_fields(raw_text: str) -> dict:
         "CE Mark":               _extract_ce(t),
     }
 
+    _japanese_fill(t, fields)
+
     return {k: (_clean_value(v) if isinstance(v, str) else None) for k, v in fields.items()}
 
 
@@ -651,6 +653,42 @@ def _extract_ce(t: str) -> str:
     if re.search(r"(?<![A-Za-z])CE(?![A-Za-z])", t):
         return "CE"
     return None
+
+
+_CJK = "\u3040-\u30ff\u3400-\u9fff"
+_JP_SEP = r"\s*[:：]?\s*"
+
+
+def _jp_first(t: str, labels: str):
+    """Value after a Japanese label on the same line (label list is a regex alternation)."""
+    m = re.search(r"(?:%s)%s([^\n]{1,120})" % (labels, _JP_SEP), t)
+    if not m:
+        return None
+    v = m.group(1).strip(" 　:：")
+    return v or None
+
+
+def _japanese_fill(t: str, fields: dict) -> None:
+    """Fill still-empty fields from Japanese labels (values stay in Japanese)."""
+    # OCR often puts spaces between Japanese characters: 製 造 販 売 元 -> 製造販売元
+    t = re.sub(r"(?<=[%s])[ \t]+(?=[%s])" % (_CJK, _CJK), "", t)
+
+    def put(key, value):
+        if value and not fields.get(key):
+            fields[key] = value
+
+    put("MAH", _jp_first(t, r"製造販売業者|製造販売元|製造販売承認取得者|販売元|発売元"))
+    put("Manufacturer", _jp_first(t, r"製造業者|製造元|製造所|製造者"))
+    put("License Numbers", _jp_first(t, r"製造販売届出番号|製造販売承認番号|製造販売認証番号|承認番号|認証番号|届出番号"))
+    put("Lot Number", _jp_first(t, r"ロット番号|ロットNo\.?|製造番号|ロット"))
+    put("Expiry Date", _jp_first(t, r"使用期限|有効期限|使用期間"))
+    put("Storage Conditions", _jp_first(t, r"保管方法|貯蔵方法|保存方法|保管条件|貯蔵条件"))
+    put("Warnings", _jp_first(t, r"警告|禁忌・禁止|禁忌|使用上の注意|注意"))
+    m = re.search(r"処方箋医療機器|要指示医療機器", t)
+    if m:
+        put("Rx Only", m.group(0))
+    if not fields.get("Device Name"):
+        put("Device Name", _jp_first(t, r"販売名") or _jp_first(t, r"一般的名称|一般名称"))
 
 
 JP_WORDS = re.compile(r"製造販売|販売業|届出番号|承認番号|認証番号|医療機器")

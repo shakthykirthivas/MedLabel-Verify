@@ -132,10 +132,12 @@ async def upload(file: UploadFile = File(...), device: str = Form(None),
 
     logger.info("OCR extracted %d characters of text", len(raw_text))
     fields = ocr_engine.parse_fields(raw_text)
+    regex_fields = dict(fields)
     # engine=hybrid (default): AI + regex per-field rules. ai: AI only. regex: no AI. Any AI failure falls back to regex.
     extraction = "hybrid" if engine == "llamaparse" else engine
     fields, engine_info = await asyncio.to_thread(ai_extractor.run_engine, extraction, raw_text, fields)
     fields = {k: ai_extractor.strip_markdown(v) for k, v in fields.items()}
+    ai_fields = engine_info.pop("ai_fields", None)
     engine_info["requested"] = engine
     engine_info["ocr"] = ocr_info
     symbols = llama_parse_engine.detect_symbols(raw_text) if ocr_info["source"] == "llamaparse" else []
@@ -150,6 +152,11 @@ async def upload(file: UploadFile = File(...), device: str = Form(None),
         decoded = await asyncio.to_thread(barcode.decode_image, contents)
     fields = barcode.apply(fields, decoded)
     engine_info["barcode"] = bool(decoded)
+    confidence = ai_extractor.field_confidence(regex_fields, ai_fields, fields)
+    if decoded:                                     # a decoded barcode is exact, not a guess
+        for name in ("UDI", "Lot Number", "Expiry Date"):
+            if name in confidence:
+                confidence[name] = "high"
     if decoded:
         logger.info("Barcode: %s", decoded["udi"])
     elif not barcode.BARCODE_OK:
@@ -173,6 +180,7 @@ async def upload(file: UploadFile = File(...), device: str = Form(None),
         "engine": engine_info,
         "symbols": symbols,
         "explanations": rules_engine.evaluate(fields),
+        "confidence": confidence,
         "udi_check": udi_check,
         "raw_text": raw_text
     })

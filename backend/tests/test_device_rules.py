@@ -32,7 +32,7 @@ def test_device_wording_maps_to_extracted_fields():
                                     "UK", rules)
     assert s["found"] == ["Product Name", "Safety Warnings", "UKCA"]
     assert s["manual_check"] == ["Model Number", "Sterile Symbol"]
-    assert s["percentage"] == 100.0
+    assert s["percentage"] == 60.0   # 3 found of 5; the 2 manual items are not proven
 
 
 def test_unknown_rule_names_never_count_as_found_or_missing():

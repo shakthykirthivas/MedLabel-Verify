@@ -25,3 +25,18 @@ def test_markdown_is_stripped_from_values():
     assert a.strip_markdown("# HANDYNEB SMART - Piston Nebulizer") == "HANDYNEB SMART - Piston Nebulizer"
     assert a.strip_markdown("**MEDTECH** LIFE") == "MEDTECH LIFE"
     assert a.strip_markdown(None) is None
+
+
+def test_confidence_high_medium_low():
+    final = {"Manufacturer": "Acme Inc.", "Lot Number": "A1", "Device Name": "Pump", "Expiry Date": None}
+    rx = {"Manufacturer": "ACME INC", "Lot Number": "A1", "Device Name": None}
+    ai = {"Manufacturer": "Acme Inc.", "Lot Number": "B2", "Device Name": "Pump"}
+    got = a.field_confidence(rx, ai, final)
+    assert got == {"Manufacturer": "high", "Lot Number": "low", "Device Name": "medium"}
+
+
+def test_confidence_without_ai_is_medium_and_lists_share_items():
+    assert a.field_confidence({"Lot Number": "A1"}, None, {"Lot Number": "A1"}) == {"Lot Number": "medium"}
+    got = a.field_confidence({"Warnings": "Single Use; Keep dry"}, {"Warnings": "Keep dry; Sterile"},
+                             {"Warnings": "x"})
+    assert got == {"Warnings": "high"}

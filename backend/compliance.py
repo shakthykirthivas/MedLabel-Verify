@@ -26,7 +26,7 @@ COUNTRY_RULES = {
         "Lot Number",
         "Expiry Date",
         "Warnings",
-        "UKCA marking",
+        "UKCA or CE marking",
         "UK Responsible Person",
     ],
     "India": [
@@ -57,7 +57,8 @@ COUNTRY_RULES = {
 FIELD_ALIASES = {
     # OCR key                  → compliance rule key
     "License Numbers":         ["Manufacturing License No.", "Import License No."],
-    "UKCA Mark":               ["UKCA marking"],
+    "UKCA Mark":               ["UKCA marking", "UKCA or CE marking"],
+    "CE Mark":                 ["UKCA or CE marking"],
     "MAH":                     ["MAH"],
     "UK Responsible Person":   ["UK Responsible Person"],
     "Rx Only":                 ["Rx Only"],
@@ -89,6 +90,7 @@ DEVICE_RULE_TO_FIELD = {
     "MAH": "MAH",
     "UK Responsible Person": "UK Responsible Person",
     "UKCA": "UKCA Mark", "UKCA marking": "UKCA Mark",
+    "UKCA or CE marking": "UKCA or CE marking",
     "Rx Only": "Rx Only",
     "License Numbers": "License Numbers",
     "Manufacturing License No.": "Manufacturing License No.",
@@ -131,10 +133,25 @@ def _resolve_fields(extracted_fields: dict) -> dict:
             resolved["Import License No."] = lic
 
     ukca = extracted_fields.get("UKCA Mark")
+    ce = extracted_fields.get("CE Mark")
     if ukca and ukca.strip():
         resolved["UKCA marking"] = ukca
+        resolved["UKCA or CE marking"] = ukca
+    elif ce and ce.strip():
+        # MHRA: a CE marking is accepted in Great Britain for a limited time (see rules.json, uk-marking)
+        resolved["UKCA or CE marking"] = ce
 
     return resolved
+
+
+def _not_required(extracted_fields: dict, country: str) -> set:
+    """Requirements that do not apply to this label. MHRA: a CE-only device (no UKCA mark) does not
+    need a UK Responsible Person on its label."""
+    ukca = (extracted_fields.get("UKCA Mark") or "").strip()
+    ce = (extracted_fields.get("CE Mark") or "").strip()
+    if country == "UK" and ce and not ukca:
+        return {"UK Responsible Person"}
+    return set()
 
 
 def _manual_fields(extracted_fields: dict) -> set:
@@ -154,7 +171,7 @@ def score_compliance(extracted_fields: dict, country: str, required=None) -> dic
     `required` overrides the country's generic list (used for per-device rules).
 
     Requirements that cannot be machine-checked are listed in "manual_check" and are
-    left out of the percentage, so the score only reflects what was really verified.
+    shown separately; they count as NOT found in the percentage until a person confirms them.
 
     Returns:
         {
@@ -163,26 +180,34 @@ def score_compliance(extracted_fields: dict, country: str, required=None) -> dic
           "found": list[str],
           "missing": list[str],
           "manual_check": list[str],   # needs a human check
-          "percentage": float,         # found / (required - manual_check)
+          "not_required": list[str],   # does not apply to this label (e.g. UK RP on a CE-only device)
+          "percentage": float,         # found / (required - not_required)  (manual items count as not found)
           "passed": bool,              # all automatically checkable fields found
         }
     """
     resolved = _resolve_fields(extracted_fields)
     manual_set = _manual_fields(extracted_fields)
+    not_required_set = _not_required(extracted_fields, country)
     required = list(required) if required is not None else COUNTRY_RULES.get(country, [])
-    found, missing, manual = [], [], []
+    found, missing, manual, not_required = [], [], [], []
 
     for field in required:
         val = resolved.get(DEVICE_RULE_TO_FIELD.get(field, field))
-        if field in manual_set or field not in DEVICE_RULE_TO_FIELD:
+        if field in not_required_set:
+            not_required.append(field)
+        elif field in manual_set or field not in DEVICE_RULE_TO_FIELD:
             manual.append(field)
         elif val and str(val).strip():
             found.append(field)
         else:
             missing.append(field)
 
-    checkable = len(required) - len(manual)
-    percentage = round((len(found) / checkable) * 100, 1) if checkable else 0.0
+    # Manual-check items are NOT removed from the total: they are not proven yet, so they
+    # count as "not found". This keeps countries comparable (otherwise a country with more
+    # manual items would look better).
+    total = len(required) - len(not_required)
+    checkable = total - len(manual)
+    percentage = round((len(found) / total) * 100, 1) if total else 0.0
 
     return {
         "country": country,
@@ -192,6 +217,7 @@ def score_compliance(extracted_fields: dict, country: str, required=None) -> dic
         "found": found,
         "missing": missing,
         "manual_check": manual,
+        "not_required": not_required,        # do not apply to this label; left out of the percentage
         "percentage": percentage,
         "passed": checkable > 0 and not missing,
     }

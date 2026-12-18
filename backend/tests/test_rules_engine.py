@@ -77,5 +77,7 @@ def test_upload_returns_explanations_and_rules_endpoint(client):
     assert set(body["explanations"]) == {"USA", "UK", "India", "Japan"}
     assert all(r["status"] in ("pass", "fail", "manual", "not_required")
                for rules in body["explanations"].values() for r in rules)
+    assert isinstance(body["confidence"], dict) and "ai_fields" not in body["engine"]
+    assert set(body["confidence"].values()) <= {"high", "medium", "low"}
     got = client.get("/rules").json()
     assert set(got["rules"]) == {"USA", "UK", "India", "Japan"} and got["about"]
