@@ -36,7 +36,27 @@ def test_blank_values_do_not_count():
 
 def test_ukca_mark_satisfies_ukca_requirement():
     s = compliance.score_compliance({"UKCA Mark": "UKCA 0120"}, "UK")
-    assert "UKCA marking" in s["found"]
+    assert "UKCA or CE marking" in s["found"]
+
+
+def test_ce_mark_is_accepted_in_the_uk_and_uk_rp_is_then_not_required():
+    # MHRA: CE is accepted for a limited time; a CE-only device needs no UK Responsible Person
+    s = compliance.score_compliance({"CE Mark": "CE 0086"}, "UK")
+    assert "UKCA or CE marking" in s["found"]
+    assert s["not_required"] == ["UK Responsible Person"]
+    assert "UK Responsible Person" not in s["missing"]
+    checkable = len(s["required"]) - len(s["manual_check"]) - 1
+    assert checkable == 7
+
+
+def test_uk_responsible_person_still_required_with_a_ukca_mark():
+    s = compliance.score_compliance({"UKCA Mark": "UKCA", "CE Mark": "CE"}, "UK")
+    assert "UK Responsible Person" in s["missing"] and s["not_required"] == []
+
+
+def test_neither_mark_means_both_uk_items_missing():
+    s = compliance.score_compliance({"Manufacturer": "X"}, "UK")
+    assert "UKCA or CE marking" in s["missing"] and "UK Responsible Person" in s["missing"]
 
 
 # ---- country priority rules -------------------------------------------------
@@ -90,10 +110,17 @@ def test_unverifiable_requirements_are_listed_for_manual_check():
     assert "FDA-compliant labeling" not in s["found"] + s["missing"]
 
 
-def test_manual_items_are_left_out_of_the_percentage():
-    # USA has 8 requirements, 1 is manual -> 7 checkable, all 7 found = 100%
+def test_manual_items_count_as_not_found_in_the_percentage():
+    # USA has 8 requirements, 1 is manual (not proven) -> 7 of 8 found = 87.5%
     s = compliance.score_compliance(FULL_USA, "USA")
-    assert s["percentage"] == 100.0 and s["passed"]
+    assert s["percentage"] == 87.5 and s["passed"]
+
+
+def test_manual_items_do_not_favour_a_country():
+    # one match only: every country has the same number of requirements -> same denominator
+    one = {"Device Name": "X"}
+    pct = {c: compliance.score_compliance(one, c)["percentage"] for c in ("USA", "UK", "India", "Japan")}
+    assert len(set(pct.values())) == 1
 
 
 def test_japan_language_requirement_is_manual():

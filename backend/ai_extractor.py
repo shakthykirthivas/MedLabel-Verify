@@ -66,18 +66,21 @@ Do not translate, reformat or correct it.
 4. Return one JSON object with exactly these keys: {keys}.
 
 Field meanings:
-- Device Name: the product name.
-- Manufacturer: the company that makes the device (the factory icon / "Manufactured by" line). \
+- Device Name: the product name. On a Japanese label include the Japanese product name exactly as printed \
+(for example "FC-510 ERV＆NC マーキュリーフリー血圧計"); if there is none, use the line after 販売名 or 一般名称.
+- Manufacturer: the company that makes the device (the factory icon / "Manufactured by" line; Japanese: 製造元, 製造業者). \
 A company printed next to the manufacturer symbol is the Manufacturer even if its name ends in "(UK) Ltd". Give the company name only, never its street address.
 - UDI: the human-readable barcode text, for example (01)00643169862999(17)230224(10)ABC123.
-- Lot Number: the lot or batch code after "LOT" or "Batch".
-- Expiry Date: the use-by / expiry date.
-- Warnings: warning or caution statements, joined with "; ".
-- Storage Conditions: storage temperature, humidity or handling statements.
-- MAH: the Japanese marketing authorisation holder (look for "MAH" or the Japanese text for it).
+- Lot Number: the lot or batch code after "LOT" or "Batch" (Japanese: ロット番号, 製造番号).
+- Expiry Date: the use-by / expiry date (Japanese: 使用期限, 有効期限).
+- Warnings: warning or caution statements, joined with "; " (Japanese: 警告, 禁忌・禁止, 使用上の注意; copy the Japanese sentences as printed).
+- Storage Conditions: storage temperature, humidity or handling statements (Japanese: 保管方法, 貯蔵方法, 保存方法).
+- MAH: the Japanese marketing authorisation holder: the company after "MAH", 製造販売業者, 製造販売元 or 販売元. \
+Only a company name counts; a notification number (届出番号) is not an MAH.
 - UK Responsible Person: only when the text says "UK RP" or "UK Responsible Person" next to the name and address; \
 otherwise null (a UK address without that wording is not a UK Responsible Person).
-- License Numbers: manufacturing or import licence numbers (for India, for example MFG/... or IMP/...).
+- License Numbers: manufacturing or import licence numbers (for India, for example MFG/... or IMP/...). \
+For Japan use 製造販売届出番号, 製造販売承認番号, 製造販売認証番号, 承認番号 or 認証番号 (for example 12B3X00039MFS001).
 - Rx Only: the statement "Rx only" or its equivalent, if printed.
 - UKCA Mark: the UKCA marking text, if printed.
 - CE Mark: the CE marking, with the notified body number if printed (for example CE 0086)."""
@@ -416,6 +419,48 @@ def merge_hybrid(regex_fields: dict, ai_fields: dict) -> dict:
     return merged
 
 
+# --------------------------------------------------------------------------- confidence
+LIST_FIELDS = ("Warnings", "Storage Conditions")
+
+
+def _same(a: str, b: str) -> bool:
+    """Do two readings of one field mean the same thing? (case, spaces and punctuation ignored)"""
+    x, y = _squash(a), _squash(b)
+    if not x or not y:
+        return False
+    if x == y or x in y or y in x:
+        return True
+    return difflib.SequenceMatcher(None, x, y).ratio() >= 0.85
+
+
+def _agree(name: str, a: str, b: str) -> bool:
+    if name in LIST_FIELDS:                         # lists agree when they share at least one item
+        items_a = [i for i in re.split(r"[;\n]+", a) if _squash(i)]
+        items_b = [i for i in re.split(r"[;\n]+", b) if _squash(i)]
+        return any(_same(i, j) for i in items_a for j in items_b)
+    return _same(a, b)
+
+
+def field_confidence(regex_fields: dict, ai_fields, final_fields: dict) -> dict:
+    """How sure we are of each value that was found:
+    high   = the regex reader and the AI both found it and agree
+    medium = only one of them found it (or only one reader was available)
+    low    = both found something but they disagree."""
+    def has(v):
+        return isinstance(v, str) and bool(v.strip())
+    out = {}
+    for name in FIELDS:
+        if not has(final_fields.get(name)):
+            continue
+        rx = regex_fields.get(name)
+        ai = (ai_fields or {}).get(name)
+        if has(rx) and has(ai):
+            out[name] = "high" if _agree(name, rx, ai) else "low"
+        else:
+            out[name] = "medium"
+    return out
+
+
 # --------------------------------------------------------------------------- cache
 _CACHE: "OrderedDict[tuple, dict]" = OrderedDict()
 _CACHE_MAX = 128
@@ -471,11 +516,11 @@ def run_engine(engine: str, raw_text: str, regex_fields: dict):
     Returns (fields, info) where info = {"requested", "used", "note", "provider", "seconds", "dropped"}.
     """
     info = {"requested": engine, "used": "regex", "note": None, "provider": None,
-            "seconds": None, "dropped": []}
+            "seconds": None, "dropped": [], "ai_fields": None}      # ai_fields is for the caller; main.py removes it
     if engine == "regex":
         return regex_fields, info
     ai = extract(raw_text)
-    info.update(provider=ai["provider"], seconds=ai["seconds"], dropped=ai["dropped"])
+    info.update(provider=ai["provider"], seconds=ai["seconds"], dropped=ai["dropped"], ai_fields=ai["fields"])
     if not ai["ok"]:
         info["note"] = f"AI engine unavailable ({ai['error']}); used regex instead."
         return regex_fields, info

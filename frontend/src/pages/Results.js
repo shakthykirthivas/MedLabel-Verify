@@ -240,6 +240,7 @@ function UploadBlock({ file, device }) {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [explainFor, setExplainFor] = useState(null);
 
   useEffect(() => {
     const form = new FormData();
@@ -269,6 +270,14 @@ function UploadBlock({ file, device }) {
 
   const { extracted_fields, compliance, best_match } = data;
   const countries = ['USA', 'UK', 'India', 'Japan'];
+  const confidence = data.confidence || {};
+  const explanations = data.explanations || {};
+  const explainCountry = explainFor || best_match;
+  const countryRules = explanations[explainCountry] || [];
+  const rulesForField = (f) => countryRules.filter(
+    r => r.status === 'fail' && (Array.isArray(r.field) ? r.field.includes(f) : r.field === f));
+  const manualRules = countryRules.filter(r => r.status === 'manual');
+  const ocr = data.engine && data.engine.ocr;
   const fieldRows = [
     'Device Name', 'Manufacturer', 'UDI', 'Lot Number',
     'Expiry Date', 'Warnings', 'Storage Conditions', 'MAH',
@@ -300,6 +309,12 @@ function UploadBlock({ file, device }) {
                 {bestManual.length} requirement{bestManual.length > 1 ? 's' : ''} cannot be verified
                 automatically and need a manual check: {bestManual.join(', ')}.
                 The percentage covers only the fields that could be checked.
+              </p>
+            )}
+            {ocr && (
+              <p className="text-lead mb-12" style={{ fontSize: '14px', opacity: 0.7 }}>
+                Read with {ocr.source === 'llamaparse' ? `LlamaParse (${ocr.tier})` : 'Tesseract'}
+                {ocr.note ? ` - ${ocr.note}` : ''}.
               </p>
             )}
             <div className="flex gap-12">
@@ -350,6 +365,8 @@ function UploadBlock({ file, device }) {
       <ScannedImage url={data.image_url} file={file} scanId={data.scan_id} />
 
       <UdiCheck check={data.udi_check} />
+
+      <SymbolsBlock symbols={data.symbols} />
 
       <section className="py-20 border-b border-hairline-light bg-surface">
         <div className="swiss-grid mb-16">
@@ -423,6 +440,23 @@ function UploadBlock({ file, device }) {
           <div className="col-span-12">
             <h2 className="text-h2 mb-4">Field Verification Ledger</h2>
             <p className="text-lead opacity-60">Deterministic results for each required parameter.</p>
+            <div style={{ marginTop: '16px', display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
+              <span style={{ fontSize: '12px', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.08em', opacity: 0.6 }}>
+                Explain the rules for
+              </span>
+              {countries.map(c => (
+                <button
+                  key={c}
+                  onClick={() => setExplainFor(c)}
+                  style={{
+                    padding: '6px 14px', fontSize: '12px', fontWeight: 800, cursor: 'pointer',
+                    border: '1px solid var(--color-text)',
+                    background: c === explainCountry ? 'var(--color-text)' : 'transparent',
+                    color: c === explainCountry ? 'white' : 'var(--color-text)',
+                  }}
+                >{c}</button>
+              ))}
+            </div>
           </div>
         </div>
         <div className="swiss-grid">
@@ -443,16 +477,118 @@ function UploadBlock({ file, device }) {
                       {found ? 'Valid' : 'Missing'}
                     </span>
                   </div>
-                  <div className="col-span-6 font-mono text-sm opacity-60">
-                    {found ? val : 'REDACTED: Field could not be located on target surface.'}
+                  <div className="col-span-6">
+                    <div className="font-mono text-sm opacity-60">
+                      {found ? val : 'REDACTED: Field could not be located on target surface.'}
+                    </div>
+                    {found && confidence[f] && <ConfidenceBadge level={confidence[f]} />}
+                    {!found && <WhyPanel rules={rulesForField(f)} country={explainCountry} />}
                   </div>
                 </div>
               );
             })}
+            {manualRules.length > 0 && (
+              <div className="py-10 border-t border-hairline-light">
+                <details>
+                  <summary style={{ cursor: 'pointer', fontSize: '13px', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.08em' }}>
+                    Check these by eye for {explainCountry} ({manualRules.length})
+                  </summary>
+                  {manualRules.map(r => <RuleDetails key={r.id} rule={r} />)}
+                </details>
+              </div>
+            )}
           </div>
         </div>
       </section>
     </div>
+  );
+}
+
+const SEVERITY_COLORS = { critical: 'var(--color-error)', major: 'var(--color-warning)', minor: 'var(--color-text)' };
+
+const CONFIDENCE = {
+  high:   { label: 'High confidence',   color: 'var(--color-success)', hint: 'Two readers found this and agree.' },
+  medium: { label: 'Medium confidence', color: 'var(--color-warning)', hint: 'Only one reader found this.' },
+  low:    { label: 'Low confidence',    color: 'var(--color-error)',   hint: 'The readers disagree. Check the label.' },
+};
+
+function ConfidenceBadge({ level }) {
+  const c = CONFIDENCE[level];
+  if (!c) return null;
+  return (
+    <span title={c.hint} style={{
+      display: 'inline-block', marginTop: '6px', fontSize: '10px', fontWeight: 800,
+      letterSpacing: '0.08em', textTransform: 'uppercase', color: 'white', background: c.color, padding: '3px 10px',
+    }}>{c.label}</span>
+  );
+}
+
+function RuleDetails({ rule }) {
+  const verified = rule.source && rule.source.status === 'read';
+  const reference = String((rule.source && rule.source.reference) || '').split(' - ')[0].split('. ')[0];
+  const small = { fontSize: '13px', marginTop: '6px', opacity: 0.85 };
+  return (
+    <div style={{ padding: '12px 0', borderTop: '1px solid var(--color-border)' }}>
+      <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
+        <strong style={{ fontSize: '14px' }}>{rule.title}</strong>
+        <span style={{
+          fontSize: '10px', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.08em',
+          color: 'white', background: SEVERITY_COLORS[rule.severity] || 'var(--color-text)', padding: '2px 8px',
+        }}>{rule.severity}</span>
+        {!verified && (
+          <span style={{ fontSize: '10px', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.08em',
+            border: '1px solid var(--color-warning)', color: 'var(--color-warning)', padding: '2px 8px' }}>
+            Source not verified
+          </span>
+        )}
+      </div>
+      {rule.condition && <p style={{ ...small, fontStyle: 'italic' }}>{rule.condition}</p>}
+      <p style={small}><strong>Why:</strong> {rule.why}</p>
+      <p style={small}><strong>How to fix:</strong> {rule.how_to_fix}</p>
+      {rule.source && (
+        <p style={small}>
+          <strong>Source:</strong>{' '}
+          <a href={rule.source.url} target="_blank" rel="noreferrer">{reference || 'Open source'}</a>
+        </p>
+      )}
+    </div>
+  );
+}
+
+function WhyPanel({ rules, country }) {
+  if (!rules || rules.length === 0) return null;
+  return (
+    <details style={{ marginTop: '8px' }}>
+      <summary style={{
+        cursor: 'pointer', fontSize: '12px', fontWeight: 800, textTransform: 'uppercase',
+        letterSpacing: '0.08em', color: 'var(--color-accent)',
+      }}>Why? ({country})</summary>
+      {rules.map(r => <RuleDetails key={r.id} rule={r} />)}
+    </details>
+  );
+}
+
+function SymbolsBlock({ symbols }) {
+  if (!symbols || symbols.length === 0) return null;
+  return (
+    <section className="py-20 border-b border-hairline-light bg-surface">
+      <div className="swiss-grid">
+        <div className="col-span-12">
+          <h2 className="text-h2 mb-4">Symbols Detected</h2>
+          <p className="text-lead opacity-60">
+            Read from the label image by AI. Symbol names can be wrong, so please check them on the label.
+          </p>
+          <div style={{ marginTop: '16px', display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+            {symbols.map(s => (
+              <span key={s.key} title={s.evidence} style={{
+                fontSize: '12px', fontWeight: 700, padding: '6px 12px',
+                border: '1px solid var(--color-border)', opacity: s.named_by_parser ? 1 : 0.7,
+              }}>{s.name}</span>
+            ))}
+          </div>
+        </div>
+      </div>
+    </section>
   );
 }
 
