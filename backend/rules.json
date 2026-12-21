@@ -1,5 +1,5 @@
 {
-  "_about": "Label rules per country. Every rule's source.status says how it was checked: 'read' = the source page was read when this file was written; 'not_confirmed' = taken from a secondary summary or not opened, so check it by hand before relying on it. 'why' and 'how_to_fix' restate the rule only. They are not legal advice. Japan: the official law site could not be opened directly when this file was written, so every Japan rule is unconfirmed.",
+  "_about": "Label rules per country. Every rule's source.status says how it was checked: 'read' = the source page was read when this file was written; 'not_confirmed' = taken from a secondary summary or not opened, so check it by hand before relying on it. 'why' and 'how_to_fix' restate the rule only. They are not legal advice. Japan: the name, MAH, lot and expiry rules were read from the PMD Act, Article 63(1); the Japanese-language rule and the notification-number rule are still unconfirmed.",
   "USA": [
     {
       "id": "usa-device-name",
@@ -328,7 +328,7 @@
     },
     {
       "id": "jp-expiry",
-      "title": "Expiry or manufacture date",
+      "title": "Expiry date",
       "field": "Expiry Date",
       "severity": "major",
       "why": "For a medical device designated by the Minister of Health, Labour and Welfare, the expiry date must be stated on the medical device or its immediate container.",
