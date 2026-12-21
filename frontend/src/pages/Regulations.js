@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import Navbar from '../components/Navbar';
+import { API_URL } from '../config';
 import './Regulations.css';
 
 const REGULATIONS = [
@@ -150,6 +151,92 @@ const MATRIX_ROWS = [
   ['Prescription Statement', true, false, true, false],
 ];
 
+// ── What's new (live updates from the official regulator sites) ──────────────
+const SOURCE_ORDER = ['FDA', 'MHRA', 'CDSCO', 'PMDA'];
+
+function friendlyError(code) {
+  if (!code) return '';
+  if (code === 'no_recent_device_updates_found') return 'No recent medical device update found.';
+  if (code.startsWith('http_')) return 'The official site refused the request (' + code.replace('http_', 'HTTP ') + ').';
+  if (code === 'timeout') return 'The official site took too long to answer.';
+  return 'The official site could not be reached.';
+}
+
+function WhatsNew() {
+  const [data, setData] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
+
+  const load = (refresh) => {
+    setLoading(true);
+    setFailed(false);
+    fetch(`${API_URL}/updates${refresh ? '?refresh=true' : ''}`)
+      .then(res => { if (!res.ok) throw new Error('bad status'); return res.json(); })
+      .then(json => { setData(json); setLoading(false); })
+      .catch(() => { setFailed(true); setLoading(false); });
+  };
+
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => { load(false); }, []);
+
+  const items = (data && data.items) || [];
+  const errors = (data && data.errors) || {};
+
+  return (
+    <section id="whats-new" className="py-20 border-b border-hairline-light">
+      <div className="swiss-grid">
+        <div className="col-span-12">
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', gap: '16px', flexWrap: 'wrap', marginBottom: '24px' }}>
+            <div>
+              <span className="text-xs-bold text-accent mb-2 block">Live from the regulators</span>
+              <h2 className="text-h2">What&apos;s new</h2>
+            </div>
+            <button
+              className="tab-item"
+              style={{ padding: '10px 20px', cursor: loading ? 'wait' : 'pointer' }}
+              onClick={() => load(true)}
+              disabled={loading}
+            >
+              <span className="text-xs-bold">{loading ? 'Loading…' : 'Refresh'}</span>
+            </button>
+          </div>
+
+          <p style={{ fontSize: '12px', opacity: 0.55, marginBottom: '24px' }}>
+            Links go to the official FDA, MHRA, CDSCO and PMDA websites only.
+            {data && data.ai ? ' Two-line summaries are written by AI from the official page; check the link before relying on them.' : ''}
+            {data && data.updated_at ? ` Updated ${data.updated_at}${data.cached ? ' (saved copy)' : ''}.` : ''}
+          </p>
+
+          {loading && !data && <p style={{ opacity: 0.6 }}>Loading the latest updates. This can take up to a minute the first time.</p>}
+          {failed && <p style={{ color: '#b42318' }}>Could not load updates right now. Press Refresh to try again.</p>}
+
+          {SOURCE_ORDER.map(id => {
+            const group = items.filter(i => i.source === id);
+            if (!group.length && !errors[id]) return null;
+            const name = group.length ? group[0].source_name : ((data.sources || []).find(s => s.id === id) || {}).name || id;
+            return (
+              <div key={id} style={{ marginBottom: '28px' }}>
+                <span className="text-xs-bold block" style={{ marginBottom: '10px' }}>{name}</span>
+                {group.map((it, i) => (
+                  <div key={i} style={{ padding: '14px 0', borderTop: '1px solid var(--color-border)' }}>
+                    <a href={it.url} target="_blank" rel="noopener noreferrer"
+                       style={{ fontWeight: 700, color: 'var(--color-accent)', textDecoration: 'none', lineHeight: 1.5 }}>
+                      {it.title}
+                    </a>
+                    {it.date && <span style={{ marginLeft: '10px', fontSize: '12px', opacity: 0.5 }}>{it.date}</span>}
+                    <p style={{ fontSize: '14px', opacity: 0.7, lineHeight: 1.6, marginTop: '6px' }}>{it.summary}</p>
+                  </div>
+                ))}
+                {!group.length && <p style={{ fontSize: '13px', opacity: 0.55, borderTop: '1px solid var(--color-border)', paddingTop: '12px' }}>{friendlyError(errors[id])}</p>}
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </section>
+  );
+}
+
 export default function Regulations() {
   const navigate = useNavigate();
   const [active, setActive] = useState('USA');
@@ -191,6 +278,8 @@ export default function Regulations() {
           </div>
         </div>
       </header>
+
+      <WhatsNew />
 
       {/* Country Tabs */}
       <section id="country-tabs" className="reg-selection py-20 border-b border-hairline-light">

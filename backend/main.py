@@ -14,6 +14,7 @@ import ai_extractor
 import llama_parse_engine
 import barcode
 import rules_engine
+import updates
 
 # Configure logging so OCR debug output is visible
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(name)s] %(levelname)s: %(message)s")
@@ -63,6 +64,12 @@ async def requirements():
 async def rules():
     """The label rules per country, with their sources (rules.json)."""
     return {"about": rules_engine.about(), "rules": rules_engine.load_rules()}
+
+@app.get("/updates")
+async def regulatory_updates(refresh: bool = False):
+    """Recent labelling updates from the official FDA, MHRA, CDSCO and PMDA sites (cached 6 hours)."""
+    return await asyncio.to_thread(updates.get_updates, refresh)
+
 
 @app.post("/upload")
 async def upload(file: UploadFile = File(...), device: str = Form(None),
