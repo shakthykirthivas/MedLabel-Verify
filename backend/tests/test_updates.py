@@ -1,3 +1,4 @@
+import json
 import time
 
 import pytest
@@ -92,6 +93,10 @@ def _fake_world(monkeypatch, fail=()):
             if url == s["url"] and s["id"] in fail:
                 raise TimeoutError()
         host = url.split("/")[2]
+        if "federalregister" in host:
+            return json.dumps({"results": [{"title": "Medical device labelling notice number one",
+                                            "html_url": "https://www.federalregister.gov/d/2026-1",
+                                            "publication_date": "2026-12-01"}]})
         return f'<a href="https://{host}/news/item-one">Medical device labelling notice number one</a>'
     monkeypatch.setattr(updates, "_fetch", fake_fetch)
 
@@ -101,7 +106,7 @@ def test_get_updates_collects_every_source_and_reports_errors(monkeypatch):
     data = updates.get_updates()
     assert {i["source"] for i in data["items"]} == {"FDA", "MHRA", "PMDA"}
     assert data["errors"] == {"CDSCO": "timeout"}
-    assert all(i["url"].split("/")[2].endswith(("fda.gov", "gov.uk", "pmda.go.jp")) for i in data["items"])
+    assert all(i["url"].split("/")[2].endswith(("federalregister.gov", "gov.uk", "pmda.go.jp")) for i in data["items"])
 
 
 def test_get_updates_caches_and_refresh_is_rate_limited(monkeypatch):
@@ -138,9 +143,9 @@ def test_updates_endpoint(monkeypatch):
 
 def test_source_with_no_relevant_links_reports_it(monkeypatch):
     monkeypatch.setattr(updates, "_fetch", lambda url, timeout=15.0:
-                        '<a href="https://fda.gov/about">About the agency and its history</a>')
+                        '<a href="https://www.pmda.go.jp/about">About the agency and its history</a>')
     monkeypatch.setattr(updates, "_gemini_json", lambda s, u, timeout=40.0: {"picks": []})
-    res = updates.fetch_source(updates.SOURCES[0])
+    res = updates.fetch_source(next(s for s in updates.SOURCES if s["id"] == "PMDA"))
     assert res == {"items": [], "error": "no_recent_device_updates_found"}
 
 
@@ -151,7 +156,7 @@ def test_certificate_errors_are_reported_not_ignored(monkeypatch):
     def bad(url, timeout=15.0):
         raise urllib.error.URLError(ssl.SSLCertVerificationError("certificate verify failed"))
     monkeypatch.setattr(updates, "_fetch", bad)
-    res = updates.fetch_source(updates.SOURCES[0])
+    res = updates.fetch_source(next(s for s in updates.SOURCES if s["id"] == "PMDA"))
     assert res["items"] == [] and "SSLCertVerificationError" in res["error"]
 
 
@@ -181,3 +186,29 @@ def test_extra_pages_are_merged_and_a_bad_extra_page_is_ignored(monkeypatch):
     res = updates.fetch_source(src)
     assert [l["url"] for l in seen["links"]] == ["https://gov.uk/one", "https://gov.uk/two"]
     assert res["error"] is None and len(res["items"]) == 2
+
+
+def test_federal_register_reply_becomes_links():
+    body = json.dumps({"results": [
+        {"title": "Medical Device Labeling; Final Rule", "html_url": "https://www.federalregister.gov/d/2026-5",
+         "publication_date": "2026-12-10"},
+        {"title": "Fake", "html_url": "https://evil.example.com/x", "publication_date": "2026-12-11"},
+        {"title": None, "html_url": "https://www.federalregister.gov/d/2026-6"}, "junk"]})
+    links = updates.links_from_federal_register(body, ("federalregister.gov", "fda.gov"))
+    assert links == [{"title": "2026-12-10 Medical Device Labeling; Final Rule",
+                      "url": "https://www.federalregister.gov/d/2026-5"}]
+    assert updates.links_from_federal_register("not json", ("federalregister.gov",)) == []
+
+
+def test_fda_source_uses_the_federal_register_and_slow_sources_get_more_time():
+    fda = next(s for s in updates.SOURCES if s["id"] == "FDA")
+    cdsco = next(s for s in updates.SOURCES if s["id"] == "CDSCO")
+    assert fda["kind"] == "federal_register" and "federalregister.gov" in fda["url"]
+    assert cdsco["timeout"] > 15
+
+
+def test_leading_date_in_a_title_moves_to_the_date_field(monkeypatch):
+    monkeypatch.setattr(updates, "_fetch", lambda url, timeout=15.0: "")
+    monkeypatch.setattr(updates, "_gemini_json", lambda s, u, timeout=40.0: {"items": [{"summary": "Short.", "date": ""}]})
+    out = updates.summarise([{"title": "2026-12-17 Medical Devices; Exemptions", "url": "https://federalregister.gov/d/1"}])
+    assert out[0]["title"] == "Medical Devices; Exemptions" and out[0]["date"] == "2026-12-17"

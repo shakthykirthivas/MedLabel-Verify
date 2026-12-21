@@ -27,9 +27,13 @@ import ai_extractor
 logger = logging.getLogger("medlabel.updates")
 
 SOURCES = [
-    {"id": "FDA", "name": "FDA (USA)",
-     "url": "https://www.fda.gov/medical-devices/medical-devices-news-and-events/cdrhnew-news-and-updates",
-     "hosts": ("fda.gov",)},
+    # fda.gov refuses requests from cloud servers (HTTP 401), so FDA's official notices are read from the
+    # US Federal Register (the government's official journal), filtered to the FDA.
+    {"id": "FDA", "name": "FDA (USA) via Federal Register", "kind": "federal_register",
+     "url": "https://www.federalregister.gov/api/v1/documents.json?conditions%5Bagencies%5D%5B%5D="
+            "food-and-drug-administration&conditions%5Bterm%5D=medical+device&order=newest&per_page=25",
+     "page_url": "https://www.fda.gov/medical-devices/medical-devices-news-and-events/cdrhnew-news-and-updates",
+     "hosts": ("federalregister.gov", "fda.gov")},
     {"id": "MHRA", "name": "MHRA (UK)",
      "url": "https://www.gov.uk/search/all?keywords=medical+devices+UKCA+labelling+guidance&organisations%5B%5D="
             "medicines-and-healthcare-products-regulatory-agency&order=updated-newest",
@@ -38,6 +42,7 @@ SOURCES = [
     {"id": "CDSCO", "name": "CDSCO (India)",
      "url": "https://cdsco.gov.in/opencms/opencms/en/Notifications/Public-Notices/",
      "more_urls": ["https://cdsco.gov.in/opencms/opencms/en/Notifications/Circulars/"],
+     "timeout": 40.0,                       # the Indian site is slow when called from abroad
      "hosts": ("cdsco.gov.in",)},
     {"id": "PMDA", "name": "PMDA (Japan)",
      "url": "https://www.pmda.go.jp/english/index.html",
@@ -142,6 +147,24 @@ def extract_links(html: str, base_url: str, hosts, limit: int = MAX_LINKS) -> li
             continue
         seen.add(url)
         out.append({"title": text[:200], "url": url})
+        if len(out) >= limit:
+            break
+    return out
+
+
+def links_from_federal_register(body: str, hosts, limit: int = MAX_LINKS) -> list:
+    """[{title, url}] from a Federal Register API reply; the publication date is put in the title."""
+    try:
+        results = json.loads(body).get("results") or []
+    except (ValueError, AttributeError):
+        return []
+    out = []
+    for doc in results:
+        if not isinstance(doc, dict):
+            continue
+        url, title, date = doc.get("html_url"), doc.get("title"), doc.get("publication_date") or ""
+        if isinstance(url, str) and isinstance(title, str) and host_allowed(url, hosts):
+            out.append({"title": f"{date} {title}".strip()[:200], "url": url})
         if len(out) >= limit:
             break
     return out
@@ -252,15 +275,20 @@ def summarise(items: list) -> list:
         s = re.sub(r"\s+", " ", s).strip()[:SUMMARY_MAX_CHARS]
         date = entry.get("date") if isinstance(entry.get("date"), str) else ""
         date = date.strip() if re.fullmatch(r"\d{4}-\d{2}-\d{2}", date.strip()) else ""
-        out.append({**item, "summary": s or item["title"], "ai_summary": bool(s), "date": date})
+        title = item["title"]
+        lead = re.match(r"^(\d{4}-\d{2}-\d{2})\s+(.+)$", title)     # Federal Register titles start with the date
+        if lead:
+            date, title = date or lead.group(1), lead.group(2)
+        out.append({**item, "title": title, "summary": s or title, "ai_summary": bool(s), "date": date})
     return out
 
 
 # --------------------------------------------------------------------------- main entry
 def fetch_source(source: dict) -> dict:
     """{items, error} for one regulator. Never raises."""
+    timeout = source.get("timeout", 15.0)
     try:
-        html = _fetch(source["url"])
+        html = _fetch(source["url"], timeout)
     except urllib.error.HTTPError as exc:
         logger.warning("%s: HTTP %s", source["id"], exc.code)
         return {"items": [], "error": f"http_{exc.code}"}
@@ -270,11 +298,14 @@ def fetch_source(source: dict) -> dict:
             return {"items": [], "error": "timeout"}
         reason = getattr(exc, "reason", None) or exc            # URLError keeps the cause in .reason
         return {"items": [], "error": f"unreachable ({type(reason).__name__}: {str(reason)[:80]})"}
-    links = extract_links(html, source["url"], source["hosts"])
+    if source.get("kind") == "federal_register":
+        links = links_from_federal_register(html, source["hosts"])
+    else:
+        links = extract_links(html, source["url"], source["hosts"])
     for more in source.get("more_urls", []):                    # extra pages: a failure here is ignored
         try:
             seen = {l["url"] for l in links}
-            links += [l for l in extract_links(_fetch(more), more, source["hosts"]) if l["url"] not in seen]
+            links += [l for l in extract_links(_fetch(more, timeout), more, source["hosts"]) if l["url"] not in seen]
         except Exception as exc:                                # noqa: BLE001
             logger.info("%s: extra page %s skipped: %r", source["id"], more, exc)
     links = links[:MAX_LINKS]
@@ -307,7 +338,7 @@ def get_updates(refresh: bool = False) -> dict:
             "items": items,
             "errors": errors,
             "ai": bool(os.getenv("GEMINI_API_KEY")),
-            "sources": [{"id": s["id"], "name": s["name"], "url": s["url"]} for s in SOURCES],
+            "sources": [{"id": s["id"], "name": s["name"], "url": s.get("page_url", s["url"])} for s in SOURCES],
         }
         # Do not keep a result where every regulator failed: the next visit should retry.
         if items:
