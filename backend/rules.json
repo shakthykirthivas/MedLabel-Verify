@@ -1,5 +1,5 @@
 {
-  "_about": "Label rules per country. Every rule's source.status says how it was checked: 'read' = the source page was read when this file was written; 'not_confirmed' = taken from a secondary summary or not opened, so check it by hand before relying on it. 'why' and 'how_to_fix' restate the rule only. They are not legal advice. Japan: the name, MAH, lot and expiry rules were read from the PMD Act, Article 63(1); the Japanese-language rule and the notification-number rule are still unconfirmed.",
+  "_about": "Label rules per country. Every rule's source.status says how it was checked: 'read' = the source page was read when this file was written; 'not_confirmed' = taken from a secondary summary or not opened, so check it by hand before relying on it. 'why' and 'how_to_fix' restate the rule only. They are not legal advice. Japan: the name, MAH, lot and expiry rules were read from the PMD Act, Article 63(1); the Japanese-language rule was read from Ordinance Article 218 (applied by Article 228(1)); the notification-number rule is not confirmed by the law text and is shown as a minor practice check. UK: the manufacturer and batch / use-by rules were read from Annex I section 13.3 of Directive 93/42/EEC, which UK law keeps.",
   "USA": [
     {
       "id": "usa-device-name",
@@ -139,12 +139,12 @@
       "title": "Manufacturer name and address",
       "field": "Manufacturer",
       "severity": "major",
-      "why": "The label must identify the manufacturer by name and address.",
-      "how_to_fix": "Print the manufacturer's name and full address on the label.",
+      "why": "The label must bear the name or trade name and address of the manufacturer. (UK law changes the wording for devices on the Great Britain market, for example it names the UK Responsible Person.)",
+      "how_to_fix": "Print the manufacturer's name (or trade name) and address on the label.",
       "source": {
-        "reference": "UK MDR 2002, labelling particulars (information supplied by the manufacturer). Open the full text and search for 'batch code'. The Schedule 2A page alone does not contain the wording.",
-        "url": "https://www.legislation.gov.uk/uksi/2002/618/data.html",
-        "status": "not_confirmed"
+        "reference": "UK MDR 2002, which keeps Annex I section 13.3(a) of Directive 93/42/EEC (as modified for the UK)",
+        "url": "https://www.legislation.gov.uk/eudr/1993/42/annex/I/2020-12-31",
+        "status": "read"
       }
     },
     {
@@ -152,12 +152,12 @@
       "title": "Batch or serial number and expiry date",
       "field": "Lot Number",
       "severity": "major",
-      "why": "Where applicable, the label must show a batch code or serial number and, for devices with a limited life, a use-by date.",
-      "how_to_fix": "Add the batch (LOT) or serial number and, if the device has a limited life, the use-by date.",
+      "why": "Where appropriate, the label must show the batch code, preceded by the word LOT, or the serial number, and the date by which the device should be used safely, written as year and month.",
+      "how_to_fix": "Add the batch code after \"LOT\" (or the serial number) and, where the device has a limited life, the use-by date as year and month.",
       "source": {
-        "reference": "UK MDR 2002, labelling particulars (information supplied by the manufacturer). Open the full text and search for 'batch code'. The Schedule 2A page alone does not contain the wording.",
-        "url": "https://www.legislation.gov.uk/uksi/2002/618/data.html",
-        "status": "not_confirmed"
+        "reference": "UK MDR 2002, which keeps Annex I section 13.3(d) and (e) of Directive 93/42/EEC",
+        "url": "https://www.legislation.gov.uk/eudr/1993/42/annex/I/2020-12-31",
+        "status": "read"
       },
       "condition": "Where applicable (a use-by date only for devices with a limited life)."
     }
@@ -277,22 +277,21 @@
       "title": "Japanese-language label",
       "field": "manual",
       "severity": "critical",
-      "why": "The required label items must be in Japanese.",
-      "how_to_fix": "Check by eye that the required items are printed in Japanese.",
+      "why": "The matters that must be stated on a medical device label must be written in Japanese.",
+      "how_to_fix": "Check by eye that the required label items are printed in Japanese.",
       "source": {
-        "reference": "PMD Act (Act on Securing Quality, Efficacy and Safety of Products Including Pharmaceuticals and Medical Devices), Article 63 - on the Japanese Law Translation site, search for the Act's name and open Article 63",
+        "reference": "Regulation for Enforcement of the PMD Act, Article 218, applied to medical devices by Article 228(1)",
         "url": "https://www.japaneselawtranslation.go.jp/en/",
-        "status": "not_confirmed",
-        "also": "https://www.freyrsolutions.com/blog/latest-amendment-in-the-medical-device-labeling-requirements-in-japan"
+        "status": "read"
       }
     },
     {
       "id": "jp-number",
-      "title": "Approval, certification or notification number",
+      "title": "Approval, certification or notification number (common practice)",
       "field": "License Numbers",
-      "severity": "critical",
-      "why": "The label must show the approval (shonin), certification (ninsho) or notification number for the device.",
-      "how_to_fix": "Print the approval, certification or notification number on the label.",
+      "severity": "minor",
+      "why": "Japanese device labels normally show the approval, certification or notification number. The law text that was read (PMD Act Article 63 and Ordinance Article 222) does not list it as a required label item, so treat this as a practice check, not a confirmed legal rule.",
+      "how_to_fix": "If the number is not printed, check the latest MHLW labelling notices before relying on this check.",
       "source": {
         "reference": "PMD Act (Act on Securing Quality, Efficacy and Safety of Products Including Pharmaceuticals and Medical Devices), Article 63 - on the Japanese Law Translation site, search for the Act's name and open Article 63",
         "url": "https://www.japaneselawtranslation.go.jp/en/",
