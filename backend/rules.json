@@ -2,6 +2,20 @@
   "_about": "Label rules per country. Every rule's source.status says how it was checked: 'read' = the source page was read when this file was written; 'not_confirmed' = taken from a secondary summary or not opened, so check it by hand before relying on it. 'why' and 'how_to_fix' restate the rule only. They are not legal advice. Japan: the official law site could not be opened directly when this file was written, so every Japan rule is unconfirmed.",
   "USA": [
     {
+      "id": "usa-device-name",
+      "title": "Statement of identity (device name)",
+      "field": "Device Name",
+      "severity": "major",
+      "why": "The principal display panel of an over-the-counter device in package form must show a statement of identity: what the product is, in terms of its common or usual name or other descriptive words, as one of the main features of the panel.",
+      "how_to_fix": "Print the common or usual name of the device on the front (principal display) panel of the package.",
+      "source": {
+        "reference": "21 CFR 801.61(a)",
+        "url": "https://www.law.cornell.edu/cfr/text/21/801.61",
+        "status": "read"
+      },
+      "condition": "Only for over-the-counter devices in package form."
+    },
+    {
       "id": "usa-rx-only",
       "title": "Prescription statement",
       "field": "Rx Only",
@@ -150,6 +164,19 @@
   ],
   "India": [
     {
+      "id": "india-device-name",
+      "title": "Name of the medical device",
+      "field": "Device Name",
+      "severity": "major",
+      "why": "Rule 44 lists what the label on the shelf pack or outer cover of a medical device must show, and the first item is the name of the medical device.",
+      "how_to_fix": "Print the name of the medical device on the label of the shelf pack or outer cover, in indelible ink.",
+      "source": {
+        "reference": "Medical Devices Rules, 2017, Rule 44(a)",
+        "url": "https://cdsco.gov.in/opencms/resources/UploadCDSCOWeb/2022/m_device/mdr,%202017%20(1).pdf",
+        "status": "read"
+      }
+    },
+    {
       "id": "in-manufacturer",
       "title": "Manufacturer name and premises address",
       "field": "Manufacturer",
@@ -237,13 +264,12 @@
       "title": "Marketing authorization holder (MAH)",
       "field": "MAH",
       "severity": "critical",
-      "why": "The label must show the name and address of the Japan-based marketing authorization holder, not only the foreign manufacturer.",
-      "how_to_fix": "Print the MAH's name and address in Japanese on the label.",
+      "why": "The name and address of the marketing authorization holder must be stated on the medical device or its immediate container.",
+      "how_to_fix": "Print the marketing authorization holder's name and address on the device or its immediate container (in Japanese).",
       "source": {
-        "reference": "PMD Act (Act on Securing Quality, Efficacy and Safety of Products Including Pharmaceuticals and Medical Devices), Article 63 - on the Japanese Law Translation site, search for the Act's name and open Article 63",
+        "reference": "PMD Act (Act on Securing Quality, Efficacy and Safety of Products Including Pharmaceuticals and Medical Devices), Article 63(1)(i)",
         "url": "https://www.japaneselawtranslation.go.jp/en/",
-        "status": "not_confirmed",
-        "also": "https://www.freyrsolutions.com/blog/latest-amendment-in-the-medical-device-labeling-requirements-in-japan"
+        "status": "read"
       }
     },
     {
@@ -279,13 +305,12 @@
       "title": "Device name",
       "field": "Device Name",
       "severity": "major",
-      "why": "The label must show the device name as it appears on the approval or certification.",
-      "how_to_fix": "Print the registered device name, in Japanese, exactly as approved.",
+      "why": "The name of the medical device must be stated on the medical device or its immediate container.",
+      "how_to_fix": "Print the device name on the device or its immediate container (in Japanese).",
       "source": {
-        "reference": "PMD Act (Act on Securing Quality, Efficacy and Safety of Products Including Pharmaceuticals and Medical Devices), Article 63 - on the Japanese Law Translation site, search for the Act's name and open Article 63",
+        "reference": "PMD Act (Act on Securing Quality, Efficacy and Safety of Products Including Pharmaceuticals and Medical Devices), Article 63(1)(ii)",
         "url": "https://www.japaneselawtranslation.go.jp/en/",
-        "status": "not_confirmed",
-        "also": "https://www.freyrsolutions.com/blog/latest-amendment-in-the-medical-device-labeling-requirements-in-japan"
+        "status": "read"
       }
     },
     {
@@ -293,13 +318,12 @@
       "title": "Manufacturing or lot number",
       "field": "Lot Number",
       "severity": "major",
-      "why": "The label must show a manufacturing or lot number for traceability.",
-      "how_to_fix": "Print the lot or manufacturing number on the label.",
+      "why": "The manufacturing number or manufacturing code must be stated on the medical device or its immediate container.",
+      "how_to_fix": "Print the manufacturing number or code (lot number) on the device or its immediate container.",
       "source": {
-        "reference": "PMD Act (Act on Securing Quality, Efficacy and Safety of Products Including Pharmaceuticals and Medical Devices), Article 63 - on the Japanese Law Translation site, search for the Act's name and open Article 63",
+        "reference": "PMD Act (Act on Securing Quality, Efficacy and Safety of Products Including Pharmaceuticals and Medical Devices), Article 63(1)(iii)",
         "url": "https://www.japaneselawtranslation.go.jp/en/",
-        "status": "not_confirmed",
-        "also": "https://www.freyrsolutions.com/blog/latest-amendment-in-the-medical-device-labeling-requirements-in-japan"
+        "status": "read"
       }
     },
     {
@@ -307,15 +331,14 @@
       "title": "Expiry or manufacture date",
       "field": "Expiry Date",
       "severity": "major",
-      "why": "If the device has a defined shelf life, the label must show an expiry date or manufacture date.",
-      "how_to_fix": "Print the expiry date (or manufacture date) on the label.",
+      "why": "For a medical device designated by the Minister of Health, Labour and Welfare, the expiry date must be stated on the medical device or its immediate container.",
+      "how_to_fix": "Print the expiry date on the device or its immediate container.",
       "source": {
-        "reference": "PMD Act (Act on Securing Quality, Efficacy and Safety of Products Including Pharmaceuticals and Medical Devices), Article 63 - on the Japanese Law Translation site, search for the Act's name and open Article 63",
+        "reference": "PMD Act (Act on Securing Quality, Efficacy and Safety of Products Including Pharmaceuticals and Medical Devices), Article 63(1)(vii)",
         "url": "https://www.japaneselawtranslation.go.jp/en/",
-        "status": "not_confirmed",
-        "also": "https://www.freyrsolutions.com/blog/latest-amendment-in-the-medical-device-labeling-requirements-in-japan"
+        "status": "read"
       },
-      "condition": "Only if the device has a defined shelf life."
+      "condition": "Only for devices designated by the Minister of Health, Labour and Welfare."
     }
   ]
 }

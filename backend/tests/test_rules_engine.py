@@ -7,11 +7,11 @@ import main
 import rules_engine as re_
 
 
-def test_every_country_has_five_or_six_complete_rules():
+def test_every_country_has_complete_rules():
     rules = re_.load_rules()
     assert set(rules) == {"USA", "UK", "India", "Japan"}
     for country, items in rules.items():
-        assert 5 <= len(items) <= 6, country
+        assert 5 <= len(items) <= 8, country
         ids = [r["id"] for r in items]
         assert len(ids) == len(set(ids))
         for r in items:
