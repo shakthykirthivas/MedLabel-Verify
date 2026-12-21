@@ -144,6 +144,9 @@ async def upload(file: UploadFile = File(...), device: str = Form(None),
     extraction = "hybrid" if engine == "llamaparse" else engine
     fields, engine_info = await asyncio.to_thread(ai_extractor.run_engine, extraction, raw_text, fields)
     fields = {k: ai_extractor.strip_markdown(v) for k, v in fields.items()}
+    fields = ai_extractor.clean_symbol_values(fields)
+    fields = ai_extractor.drop_production_date_as_expiry(fields)
+    fields = ai_extractor.mah_from_japanese_header(raw_text, fields)
     ai_fields = engine_info.pop("ai_fields", None)
     engine_info["requested"] = engine
     engine_info["ocr"] = ocr_info

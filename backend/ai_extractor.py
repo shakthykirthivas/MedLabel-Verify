@@ -72,7 +72,8 @@ Field meanings:
 A company printed next to the manufacturer symbol is the Manufacturer even if its name ends in "(UK) Ltd". Give the company name only, never its street address.
 - UDI: the human-readable barcode text, for example (01)00643169862999(17)230224(10)ABC123.
 - Lot Number: the lot or batch code after "LOT" or "Batch" (Japanese: ロット番号, 製造番号).
-- Expiry Date: the use-by / expiry date (Japanese: 使用期限, 有効期限).
+- Expiry Date: the use-by / expiry date (Japanese: 使用期限, 有効期限). \
+A manufacture / production date (the hourglass-less "date of manufacture" symbol, or (11) in a barcode) is NOT an expiry date: return null for it.
 - Warnings: warning or caution statements, joined with "; " (Japanese: 警告, 禁忌・禁止, 使用上の注意; copy the Japanese sentences as printed).
 - Storage Conditions: storage temperature, humidity or handling statements (Japanese: 保管方法, 貯蔵方法, 保存方法).
 - MAH: the Japanese marketing authorisation holder: the company after "MAH", 製造販売業者, 製造販売元 or 販売元. \
@@ -383,6 +384,50 @@ def strip_markdown(value):
     cleaned = re.sub(r"\*\*|__|`", "", value)
     cleaned = re.sub(r"(?m)^\s*#{1,6}\s+", "", cleaned)
     return cleaned.strip() or value
+
+
+SYMBOL_TAG = re.compile(r"\[SYMBOL:[^\]]*\]", re.IGNORECASE)
+
+
+def clean_symbol_values(fields: dict) -> dict:
+    """LlamaParse marks printed symbols as "[SYMBOL: manufacturer]". That tag is not a field value:
+    remove it, and drop the value when nothing else is left."""
+    out = {}
+    for name, value in fields.items():
+        if isinstance(value, str) and SYMBOL_TAG.search(value):
+            value = " ".join(SYMBOL_TAG.sub(" ", value).split()).strip(" ;,-:") or None
+        out[name] = value
+    return out
+
+
+def drop_production_date_as_expiry(fields: dict) -> dict:
+    """In a GS1 barcode (11) is the production date and only (17) is the expiry. If the Expiry Date is
+    just the (11) date, and the barcode has no (17), it is not an expiry: remove it."""
+    out = dict(fields)
+    udi = out.get("UDI") or ""
+    expiry = out.get("Expiry Date")
+    m11 = re.search(r"\(11\)(\d{2})(\d{2})(\d{2})", udi)
+    if not (m11 and isinstance(expiry, str) and expiry.strip()) or re.search(r"\(17\)\d", udi):
+        return out
+    digits = re.sub(r"\D", "", expiry)
+    yy, mm, dd = m11.groups()
+    if digits in (yy + mm + dd, "20" + yy + mm + dd):
+        out["Expiry Date"] = None
+    return out
+
+
+def mah_from_japanese_header(raw_text: str, fields: dict) -> dict:
+    """製造販売元 is the Japanese word for the marketing authorisation holder. When the label has that
+    header and the manufacturer company is printed right after it, the company is also the MAH."""
+    out = dict(fields)
+    manufacturer = out.get("Manufacturer")
+    if out.get("MAH") or not manufacturer or "製造販売元" not in (raw_text or ""):
+        return out
+    start = raw_text.index("製造販売元")
+    window = re.sub(r"\s+", " ", raw_text[start:start + 200]).lower()
+    if re.sub(r"\s+", " ", manufacturer).lower() in window:
+        out["MAH"] = manufacturer
+    return out
 
 
 def plausible(name: str, value) -> bool:

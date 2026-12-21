@@ -409,10 +409,17 @@ def _extract_expiry(t: str) -> str:
         if len(raw_gs1) == 6:           # YYMMDD
             return f"20{raw_gs1[0:2]}-{raw_gs1[2:4]}-{raw_gs1[4:6]}"
 
-    # 5. Standalone full date anywhere (only when nothing labelled was found)
-    m = re.search(r"(\d{4})[\-\/\.](\d{2})[\-\/\.](\d{2})", t)
-    if m and int(m.group(2)) <= 12 and int(m.group(3)) <= 31:
-        return f"{m.group(1)}-{m.group(2)}-{m.group(3)}"
+    # 5. Standalone full date anywhere (only when nothing labelled was found).
+    #    A production date, "(11)YYMMDD" in the barcode, or a date next to a manufacture word is not expiry.
+    m11 = re.search(r"\(11\)\s*(\d{2})(\d{2})(\d{2})", t)
+    production = f"20{m11.group(1)}-{m11.group(2)}-{m11.group(3)}" if m11 else None
+    for m in re.finditer(r"(\d{4})[\-\/\.](\d{2})[\-\/\.](\d{2})", t):
+        date = f"{m.group(1)}-{m.group(2)}-{m.group(3)}"
+        before = t[max(0, m.start() - 60):m.start()].lower()
+        if date == production or re.search(r"manufactur|mfg|production|製造年月日|製造日", before):
+            continue
+        if int(m.group(2)) <= 12 and int(m.group(3)) <= 31:
+            return date
 
     expiry = _f(t, r"(\d{2}[\-\/\.]\d{2}[\-\/\.]\d{4})")
     if expiry:
@@ -529,7 +536,7 @@ def _extract_mah(t: str) -> str:
         return mah
 
     # Japanese label patterns
-    mah = _f(t, r"製造販売元[:：]?\s*([^\n]+)")
+    mah = _jp_first(t, r"製造販売元")
     if mah:
         return mah
 
@@ -660,12 +667,17 @@ _JP_SEP = r"\s*[:：]?\s*"
 
 
 def _jp_first(t: str, labels: str):
-    """Value after a Japanese label on the same line (label list is a regex alternation)."""
-    m = re.search(r"(?:%s)%s([^\n]{1,120})" % (labels, _JP_SEP), t)
+    """Value after a Japanese label (label list is a regex alternation). "[SYMBOL: ...]" tags are
+    ignored; when nothing follows on the same line, the next readable line is used."""
+    m = re.search(r"(?:%s)%s([^\n]*)\n?([^\n]*)\n?([^\n]*)" % (labels, _JP_SEP), t)
     if not m:
         return None
-    v = m.group(1).strip(" 　:：")
-    return v or None
+    for chunk in m.groups():
+        v = re.sub(r"\[SYMBOL:[^\]]*\]", " ", chunk or "")
+        v = " ".join(v.split()).strip(" 　:：#*")
+        if v and not re.search(r"[:：]", v):
+            return v[:120]
+    return None
 
 
 def _japanese_fill(t: str, fields: dict) -> None:
