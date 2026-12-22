@@ -1,7 +1,8 @@
-from fastapi import Body, FastAPI, File, Form, HTTPException, Query, UploadFile
+from fastapi import Body, Response, FastAPI, File, Form, HTTPException, Query, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from contextlib import asynccontextmanager
 import asyncio
+import json
 import hashlib
 import os
 import logging
@@ -16,6 +17,7 @@ import barcode
 import rules_engine
 import updates
 import ask_regulations
+import report
 
 # Configure logging so OCR debug output is visible
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(name)s] %(levelname)s: %(message)s")
@@ -202,6 +204,31 @@ async def upload(file: UploadFile = File(...), device: str = Form(None),
         "udi_check": udi_check,
         "raw_text": raw_text
     })
+
+MAX_REPORT_BYTES = 400_000
+
+
+@app.post("/report")
+async def compliance_report(payload: dict = Body(...)):
+    """The compliance report (PDF) for a scan result. Body: the /upload response (plus optional file_name)."""
+    try:
+        size = len(json.dumps(payload))
+    except (TypeError, ValueError):
+        raise HTTPException(status_code=422, detail="The scan result could not be read.")
+    if size > MAX_REPORT_BYTES:
+        raise HTTPException(status_code=413, detail="The scan result is too large for a report.")
+    if not isinstance(payload.get("compliance"), dict) or not payload["compliance"]:
+        raise HTTPException(status_code=422, detail="This is not a scan result: there are no compliance scores.")
+    payload = {k: v for k, v in payload.items() if k != "raw_text"}
+    try:
+        pdf = await asyncio.to_thread(report.build_pdf, payload)
+    except Exception:                                            # noqa: BLE001
+        logger.exception("Report could not be built")
+        raise HTTPException(status_code=500, detail="The report could not be built.")
+    name = "medlabel-report" + (f"-{int(payload['scan_id'])}" if isinstance(payload.get("scan_id"), int) else "") + ".pdf"
+    return Response(content=pdf, media_type="application/pdf",
+                    headers={"Content-Disposition": f'attachment; filename="{name}"'})
+
 
 @app.get("/scans/{scan_id}")
 async def get_scan(scan_id: int):

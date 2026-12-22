@@ -241,6 +241,8 @@ function UploadBlock({ file, device }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [explainFor, setExplainFor] = useState(null);
+  const [reportBusy, setReportBusy] = useState(false);
+  const [reportError, setReportError] = useState('');
 
   useEffect(() => {
     const form = new FormData();
@@ -284,6 +286,32 @@ function UploadBlock({ file, device }) {
     'UK Responsible Person', 'License Numbers', 'Rx Only',
     'UKCA Mark', 'CE Mark',
   ];
+
+  // Real PDF report: the scan result goes to the backend, which builds the PDF.
+  const downloadReport = () => {
+    if (reportBusy) return;
+    setReportBusy(true);
+    setReportError('');
+    const { raw_text, ...result } = data;
+    fetch(`${API_URL}/report`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ...result, file_name: file && file.name ? file.name : undefined }),
+    })
+      .then(res => { if (!res.ok) throw new Error('The report could not be built.'); return res.blob(); })
+      .then(blob => {
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = data.scan_id ? `medlabel-report-${data.scan_id}.pdf` : 'medlabel-report.pdf';
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 10000);
+      })
+      .catch(err => setReportError(err.message || 'The report could not be built.'))
+      .finally(() => setReportBusy(false));
+  };
 
   const bestManual = compliance[best_match].manual_check || [];
   const bestPct = compliance[best_match].percentage;
@@ -354,9 +382,10 @@ function UploadBlock({ file, device }) {
                   </div>
                 ))}
               </div>
-              <button className="btn-primary w-full mt-10" onClick={() => window.print()}>
-                Generate Compliance PDF
+              <button className="btn-primary w-full mt-10" onClick={downloadReport} disabled={reportBusy}>
+                {reportBusy ? 'Building report…' : 'Download compliance report (PDF)'}
               </button>
+              {reportError && <p style={{ color: '#b42318', fontSize: '12px', marginTop: '8px' }}>{reportError}</p>}
             </div>
           </div>
         </div>

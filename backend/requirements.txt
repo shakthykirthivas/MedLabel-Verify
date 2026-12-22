@@ -10,7 +10,7 @@ httptools==0.8.0
 idna==3.18
 packaging==26.2
 pdf2image==1.17.0
-pillow==12.2.0
+pillow==13.0.0
 pydantic==2.13.4
 pydantic_core==2.46.4
 pytesseract==0.3.13
@@ -26,3 +26,4 @@ websockets==16.0
 boto3==1.44.19
 pyzbar==0.1.9
 llama-cloud>=2.21
+reportlab==5.1.3
