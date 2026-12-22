@@ -1,4 +1,4 @@
-from fastapi import FastAPI, File, Form, HTTPException, Query, UploadFile
+from fastapi import Body, FastAPI, File, Form, HTTPException, Query, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from contextlib import asynccontextmanager
 import asyncio
@@ -15,6 +15,7 @@ import llama_parse_engine
 import barcode
 import rules_engine
 import updates
+import ask_regulations
 
 # Configure logging so OCR debug output is visible
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(name)s] %(levelname)s: %(message)s")
@@ -69,6 +70,13 @@ async def rules():
 async def regulatory_updates(refresh: bool = False):
     """Recent labelling updates from the official FDA, MHRA, CDSCO and PMDA sites (cached 6 hours)."""
     return await asyncio.to_thread(updates.get_updates, refresh)
+
+
+@app.post("/ask")
+async def ask(payload: dict = Body(...)):
+    """Answer a question about label rules, using only rules.json. Body: {"question": "..."}"""
+    question = payload.get("question") if isinstance(payload, dict) else None
+    return await asyncio.to_thread(ask_regulations.ask, question if isinstance(question, str) else "")
 
 
 @app.post("/upload")
