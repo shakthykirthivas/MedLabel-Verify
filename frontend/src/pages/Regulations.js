@@ -237,6 +237,108 @@ function WhatsNew() {
   );
 }
 
+// ── Ask the regulations (answers only from the app's rules, with sources) ────
+const EXAMPLE_QUESTIONS = [
+  'Is a lot number required on a Japanese label?',
+  'What does the MHRA do and what is UKCA marking?',
+  'How is PMDA different from the FDA?',
+  'What is new from the regulators this week?',
+];
+
+function AskRegulations() {
+  const [question, setQuestion] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [result, setResult] = useState(null);
+  const [failed, setFailed] = useState(false);
+
+  const send = (text) => {
+    const q = (text !== undefined ? text : question).trim();
+    if (q.length < 3 || busy) return;
+    setQuestion(q);
+    setBusy(true);
+    setFailed(false);
+    setResult(null);
+    fetch(`${API_URL}/ask`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ question: q }),
+    })
+      .then(res => { if (!res.ok) throw new Error('bad status'); return res.json(); })
+      .then(json => { setResult(json); setBusy(false); })
+      .catch(() => { setFailed(true); setBusy(false); });
+  };
+
+  return (
+    <section id="ask-regulations" className="py-20 border-b border-hairline-light">
+      <div className="swiss-grid">
+        <div className="col-span-8">
+          <span className="text-xs-bold text-accent mb-2 block">Ask the regulations</span>
+          <h2 className="text-h2 mb-6">Quick question about a label rule?</h2>
+          <p style={{ fontSize: '12px', opacity: 0.55, marginBottom: '20px' }}>
+            Ask about the FDA, MHRA, CDSCO or PMDA, their label rules, the comparison table or the latest updates.
+            Answers use this page&apos;s rules first and show their sources. Short general background may be added
+            and is marked. Questions about other topics are declined. This is not legal advice.
+          </p>
+          <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', marginBottom: '14px' }}>
+            <input
+              type="text"
+              value={question}
+              maxLength={300}
+              placeholder="For example: Is an expiry date required in India?"
+              onChange={e => setQuestion(e.target.value)}
+              onKeyDown={e => { if (e.key === 'Enter') send(); }}
+              style={{ flex: '1 1 320px', padding: '12px 14px', border: '1px solid var(--color-border)', fontSize: '14px' }}
+            />
+            <button className="tab-item" style={{ padding: '10px 24px', cursor: busy ? 'wait' : 'pointer' }}
+                    onClick={() => send()} disabled={busy}>
+              <span className="text-xs-bold">{busy ? 'Thinking…' : 'Ask'}</span>
+            </button>
+          </div>
+          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '24px' }}>
+            {EXAMPLE_QUESTIONS.map(q => (
+              <button key={q} onClick={() => send(q)} disabled={busy}
+                      style={{ fontSize: '12px', padding: '6px 12px', border: '1px solid var(--color-border)', background: 'transparent', cursor: 'pointer' }}>
+                {q}
+              </button>
+            ))}
+          </div>
+
+          {failed && <p style={{ color: '#b42318' }}>Could not reach the server. Try again in a moment.</p>}
+          {result && result.error && <p style={{ color: '#b42318' }}>{result.message || 'Could not answer right now.'}</p>}
+          {result && result.answer && (
+            <div style={{ padding: '20px', border: '1px solid var(--color-border)', background: 'var(--color-surface)' }}>
+              <p style={{ fontSize: '15px', lineHeight: 1.7, whiteSpace: 'pre-wrap' }}>{result.answer}</p>
+              {result.general && (
+                <p style={{ marginTop: '12px', fontSize: '12px', color: '#b54708' }}>
+                  Part of this answer is general background, not taken from this app&apos;s rules. Check the regulator&apos;s own website.
+                </p>
+              )}
+              {result.sources && result.sources.length > 0 && (
+                <div style={{ marginTop: '16px' }}>
+                  <span className="text-xs-bold block" style={{ marginBottom: '8px' }}>Sources used</span>
+                  {result.sources.map(s => (
+                    <p key={s.id} style={{ fontSize: '13px', lineHeight: 1.6, marginBottom: '6px' }}>
+                      <strong>{s.country}</strong> · {s.title}
+                      {s.reference && s.url && (
+                        <span>{' · '}<a href={s.url} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--color-accent)' }}>{s.reference}</a></span>
+                      )}
+                      {s.reference && !s.url && <span>{' · '}{s.reference}</span>}
+                      {s.kind === 'rule' && !s.confirmed && <span style={{ marginLeft: '8px', fontSize: '11px', color: '#b54708' }}>Source not verified</span>}
+                    </p>
+                  ))}
+                </div>
+              )}
+              {result.sources && result.sources.length === 0 && !result.general && (
+                <p style={{ marginTop: '12px', fontSize: '12px', opacity: 0.55 }}>No specific rule or page section was cited for this answer.</p>
+              )}
+            </div>
+          )}
+        </div>
+      </div>
+    </section>
+  );
+}
+
 export default function Regulations() {
   const navigate = useNavigate();
   const [active, setActive] = useState('USA');
@@ -278,6 +380,8 @@ export default function Regulations() {
           </div>
         </div>
       </header>
+
+      <AskRegulations />
 
       <WhatsNew />
 

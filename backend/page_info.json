@@ -1,0 +1,367 @@
+{
+  "regulators": [
+    {
+      "country": "USA",
+      "authority": "FDA",
+      "fullName": "Food and Drug Administration",
+      "framework": "21 CFR Part 801 / UDI Rule",
+      "summary": "The FDA requires medical device labels to carry a Unique Device Identifier (UDI), manufacturer details, and clear warnings. Class II and III devices face stricter labeling under 510(k) and PMA pathways.",
+      "requiredFields": [
+        {
+          "name": "Device Name",
+          "note": "Must match 510(k)/PMA submission exactly."
+        },
+        {
+          "name": "UDI",
+          "note": "Device Identifier (DI) + Production Identifier (PI)."
+        },
+        {
+          "name": "Manufacturer",
+          "note": "Name and place of business of manufacturer or distributor."
+        },
+        {
+          "name": "Warnings",
+          "note": "Specific federal law restriction statements."
+        },
+        {
+          "name": "Expiry Date",
+          "note": "Required where shelf-life is a critical factor."
+        },
+        {
+          "name": "Lot Number",
+          "note": "Batch or serial number for traceability."
+        },
+        {
+          "name": "Rx Only",
+          "note": "Prescription only statement as per 21 CFR 801.109."
+        },
+        {
+          "name": "FDA-compliant labeling",
+          "note": "Compliance with 21 CFR 801 labeling requirements."
+        }
+      ],
+      "optionalFields": [
+        {
+          "name": "Storage Conditions",
+          "note": "Temperature and humidity storage guidelines."
+        },
+        {
+          "name": "Sterility Indicator",
+          "note": "Required for sterile devices; optional for non-sterile."
+        },
+        {
+          "name": "Country of Origin",
+          "note": "Optional but recommended for import/export."
+        }
+      ],
+      "regulatoryMarks": [
+        "UDI",
+        "Rx Only"
+      ],
+      "warnings": [
+        "Federal law restricts this device to sale by or on the order of a physician.",
+        "Single use only — do not reuse, reprocess, or re-sterilize.",
+        "Read all instructions and warnings before use."
+      ],
+      "countrySpecific": [
+        "GUDID (Global Unique Device Identification Database) submission required.",
+        "510(k) clearance or PMA approval must be referenced on label.",
+        "English labeling required; foreign-language additions are permitted."
+      ]
+    },
+    {
+      "country": "UK",
+      "authority": "MHRA",
+      "fullName": "Medicines and Healthcare products Regulatory Agency",
+      "framework": "UK MDR 2002 / UKCA Marking",
+      "summary": "Post-Brexit, the UK follows its own MDR 2002 framework. Devices must carry a UKCA mark and list a UK Responsible Person for manufacturers based outside Great Britain.",
+      "requiredFields": [
+        {
+          "name": "Device Name",
+          "note": "Common or trade name."
+        },
+        {
+          "name": "Manufacturer",
+          "note": "Full name and registered business address."
+        },
+        {
+          "name": "UKCA marking",
+          "note": "Required for devices marketed in Great Britain."
+        },
+        {
+          "name": "UK Responsible Person",
+          "note": "UK Responsible Person details for non-UK manufacturers."
+        },
+        {
+          "name": "Expiry Date",
+          "note": "Mandatory for all limited-life devices."
+        },
+        {
+          "name": "UDI",
+          "note": "UDI required per UK MDR Schedule 1."
+        },
+        {
+          "name": "Lot Number",
+          "note": "Batch number for traceability."
+        },
+        {
+          "name": "Warnings",
+          "note": "Hazard and precautionary statements in English."
+        }
+      ],
+      "optionalFields": [
+        {
+          "name": "CE Marking",
+          "note": "CE marking accepted for Northern Ireland only (NI Protocol)."
+        },
+        {
+          "name": "Storage Conditions",
+          "note": "Recommended for temperature-sensitive devices."
+        },
+        {
+          "name": "Sterility Type",
+          "note": "EO, radiation, or steam sterilisation method."
+        }
+      ],
+      "regulatoryMarks": [
+        "UKCA",
+        "UK Responsible Person (UKRP)"
+      ],
+      "warnings": [
+        "For use under the supervision of a qualified healthcare professional.",
+        "Keep out of reach of children.",
+        "Consult Instructions for Use (IFU) before operating."
+      ],
+      "countrySpecific": [
+        "UKCA mark mandatory for Great Britain market (England, Scotland, Wales).",
+        "UK Responsible Person must be based in the United Kingdom.",
+        "MHRA registration required via the online portal before placing on market."
+      ]
+    },
+    {
+      "country": "India",
+      "authority": "CDSCO",
+      "fullName": "Central Drugs Standard Control Organisation",
+      "framework": "MDR 2017 / Medical Devices Rules",
+      "summary": "India's Medical Devices Rules 2017 mandate registration with CDSCO. Labels must include storage conditions, manufacturing license numbers, and local importer details.",
+      "requiredFields": [
+        {
+          "name": "Device Name",
+          "note": "As per CDSCO registration certificate."
+        },
+        {
+          "name": "Manufacturer",
+          "note": "Name, address, and country of origin."
+        },
+        {
+          "name": "Manufacturing License No.",
+          "note": "Manufacturing License issued by CDSCO."
+        },
+        {
+          "name": "Import License No.",
+          "note": "Import License number for imported devices."
+        },
+        {
+          "name": "Lot Number",
+          "note": "Batch or Serial number for traceability."
+        },
+        {
+          "name": "Storage Conditions",
+          "note": "Specific temperature and humidity conditions."
+        },
+        {
+          "name": "Expiry Date",
+          "note": "Mandatory — format DD/MM/YYYY."
+        },
+        {
+          "name": "Warnings",
+          "note": "Hazard warnings in English and Hindi (for retail devices)."
+        }
+      ],
+      "optionalFields": [
+        {
+          "name": "UDI",
+          "note": "Encouraged under India UDI roadmap; mandatory from 2026."
+        },
+        {
+          "name": "Net Quantity",
+          "note": "Number of units or volume per package."
+        },
+        {
+          "name": "Importer Details",
+          "note": "Indian importer name and address (for imported devices)."
+        }
+      ],
+      "regulatoryMarks": [
+        "Manufacturing License No.",
+        "Import License No.",
+        "CDSCO Registration"
+      ],
+      "warnings": [
+        "To be sold by retail on the prescription of a Registered Medical Practitioner only.",
+        "Store in a cool and dry place.",
+        "Keep away from direct sunlight."
+      ],
+      "countrySpecific": [
+        "CDSCO registration mandatory under Medical Devices Rules 2017.",
+        "Labeling must comply with Schedule II of MDR 2017.",
+        "Hindi labeling required for devices sold at retail level."
+      ]
+    },
+    {
+      "country": "Japan",
+      "authority": "PMDA",
+      "fullName": "Pharmaceuticals and Medical Devices Agency",
+      "framework": "PMDEA / Notification 169",
+      "summary": "Japan requires a Marketing Authorization Holder (MAH) to be a Japan-registered entity. All clinical safety labels must be provided in Japanese for local healthcare use.",
+      "requiredFields": [
+        {
+          "name": "Device Name",
+          "note": "Must include Japanese trade name."
+        },
+        {
+          "name": "MAH",
+          "note": "Japan-registered Marketing Authorization Holder."
+        },
+        {
+          "name": "UDI",
+          "note": "GS1-standard barcode as per PMDA traceability rule."
+        },
+        {
+          "name": "Japanese-language label",
+          "note": "Instructions and warnings in Japanese language."
+        },
+        {
+          "name": "Lot Number",
+          "note": "Traceability number (ロット番号)."
+        },
+        {
+          "name": "Expiry Date",
+          "note": "Format: YYYY年MM月DD日."
+        },
+        {
+          "name": "Manufacturer",
+          "note": "Name of foreign manufacturer and Japanese MAH."
+        },
+        {
+          "name": "Warnings",
+          "note": "Safety warnings in Japanese (警告事項)."
+        }
+      ],
+      "optionalFields": [
+        {
+          "name": "Storage Conditions",
+          "note": "Storage temperature in Celsius; humidity conditions."
+        },
+        {
+          "name": "Country of Origin",
+          "note": "Recommended for imported devices."
+        },
+        {
+          "name": "Sterility Statement",
+          "note": "Required for sterile devices; optional otherwise."
+        }
+      ],
+      "regulatoryMarks": [
+        "MAH",
+        "Japanese Labeling"
+      ],
+      "warnings": [
+        "本製品は医療専門家の監督下でのみ使用してください。 (Use only under medical professional supervision.)",
+        "再使用禁止。 (Single use only — do not reuse.)",
+        "添付の使用説明書を必ずお読みください。 (Read the attached Instructions for Use.)"
+      ],
+      "countrySpecific": [
+        "MAH must hold PMDA license and be registered in Japan.",
+        "All labeling, IFU, and packaging must be in Japanese language.",
+        "Shonin (承認) or Ninsho (認証) approval number must be displayed."
+      ]
+    }
+  ],
+  "matrix_columns": [
+    "USA",
+    "UK",
+    "India",
+    "Japan"
+  ],
+  "matrix": [
+    {
+      "parameter": "Unique Device ID (UDI)",
+      "USA": true,
+      "UK": true,
+      "India": false,
+      "Japan": true
+    },
+    {
+      "parameter": "Manufacturer Details",
+      "USA": true,
+      "UK": true,
+      "India": true,
+      "Japan": true
+    },
+    {
+      "parameter": "Batch / Lot Coding",
+      "USA": true,
+      "UK": true,
+      "India": true,
+      "Japan": true
+    },
+    {
+      "parameter": "Shelf Life / Expiry",
+      "USA": true,
+      "UK": true,
+      "India": true,
+      "Japan": true
+    },
+    {
+      "parameter": "Storage Constraints",
+      "USA": false,
+      "UK": false,
+      "India": true,
+      "Japan": false
+    },
+    {
+      "parameter": "Regional Language",
+      "USA": false,
+      "UK": false,
+      "India": true,
+      "Japan": true
+    },
+    {
+      "parameter": "Country-specific Mark",
+      "USA": true,
+      "UK": true,
+      "India": true,
+      "Japan": true
+    },
+    {
+      "parameter": "Prescription Statement",
+      "USA": true,
+      "UK": false,
+      "India": true,
+      "Japan": false
+    }
+  ],
+  "comparison": [
+    {
+      "country": "USA",
+      "mark": "UDI, Rx Only",
+      "unique_requirement": "FDA 510(k)/PMA clearance reference required"
+    },
+    {
+      "country": "UK",
+      "mark": "UKCA, UKRP",
+      "unique_requirement": "UK Responsible Person mandatory for non-UK manufacturers"
+    },
+    {
+      "country": "India",
+      "mark": "License Numbers, CDSCO",
+      "unique_requirement": "Hindi labeling required for retail; CDSCO registration mandatory"
+    },
+    {
+      "country": "Japan",
+      "mark": "MAH",
+      "unique_requirement": "Full Japanese-language labeling and PMDA MAH license required"
+    }
+  ]
+}
