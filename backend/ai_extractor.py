@@ -403,6 +403,16 @@ def clean_symbol_values(fields: dict) -> dict:
     return out
 
 
+def drop_udi_without_digits(fields: dict) -> dict:
+    """A real UDI always contains a run of digits (a GS1 barcode, or a HIBC / ICCBBA code). When the label only
+    has the UDI symbol, the reader may return the word "UDI" itself: that is not an identifier, so remove it."""
+    out = dict(fields)
+    udi = out.get("UDI")
+    if isinstance(udi, str) and sum(ch.isdigit() for ch in udi) < 6:
+        out["UDI"] = None
+    return out
+
+
 def drop_production_date_as_expiry(fields: dict) -> dict:
     """In a GS1 barcode (11) is the production date and only (17) is the expiry. If the Expiry Date is
     just the (11) date, and the barcode has no (17), it is not an expiry: remove it."""
