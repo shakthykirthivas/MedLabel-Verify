@@ -19,6 +19,8 @@ import re
 import threading
 import time
 
+import saved_cache
+
 logger = logging.getLogger("medlabel.llamaparse")
 
 try:                                                    # optional dependency
@@ -136,6 +138,11 @@ def _parse(file_bytes, filename, content_type, tier, sha256):
     key = (sha256, tier) if sha256 else None
     if key and key in _CACHE:
         return dict(_CACHE[key], cached=True, seconds=0.0)
+    if key:                                             # saved on disk by an earlier run of the server
+        saved = saved_cache.get("llamaparse", f"{sha256}:{tier}")
+        if saved and saved.get("ok") and saved.get("text"):
+            _CACHE[key] = dict(saved)
+            return dict(saved, cached=True, seconds=0.0)
 
     options = {}
     if (content_type or "").startswith("image/"):
@@ -175,6 +182,8 @@ def _parse(file_bytes, filename, content_type, tier, sha256):
         if len(_CACHE) >= _CACHE_MAX:
             _CACHE.pop(next(iter(_CACHE)))
         _CACHE[key] = dict(out)
+        if not out["error"]:                            # only whole successes are kept on disk
+            saved_cache.put("llamaparse", f"{sha256}:{tier}", out)
     return out
 
 
