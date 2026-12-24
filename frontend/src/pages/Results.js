@@ -236,6 +236,9 @@ function SearchBlock({ query }) {
   );
 }
 
+// Must match MAX_UPLOAD_MB on the server (10 unless changed there).
+const MAX_UPLOAD_MB = 10;
+
 function UploadBlock({ file, device }) {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -245,12 +248,28 @@ function UploadBlock({ file, device }) {
   const [reportError, setReportError] = useState('');
 
   useEffect(() => {
+    // Check size and type here first, so a wrong file is refused at once without being uploaded.
+    const tooBig = file && file.size > MAX_UPLOAD_MB * 1024 * 1024;
+    const lowerName = ((file && file.name) || '').toLowerCase();
+    const okKind = /\.(jpe?g|png|webp|tiff?|pdf)$/.test(lowerName);
+    if (tooBig || !okKind) {
+      setError(tooBig
+        ? `This file is too large. The limit is ${MAX_UPLOAD_MB} MB; please upload a smaller file or a lower-resolution photo.`
+        : 'This file type is not supported. Please upload a JPG, PNG, WebP, TIFF or PDF file.');
+      setLoading(false);
+      return undefined;
+    }
     const form = new FormData();
     form.append('file', file);
     if (device) form.append('device', device);
     fetch(`${API_URL}/upload`, { method: 'POST', body: form })
-      .then(r => {
-        if (!r.ok) throw new Error(`Server error: ${r.status} ${r.statusText}`);
+      .then(async r => {
+        if (!r.ok) {
+          // The server explains the problem in plain words (too large, wrong type, empty file ...).
+          let detail = '';
+          try { const body = await r.json(); if (typeof body.detail === 'string') detail = body.detail; } catch (e) { /* not JSON */ }
+          throw new Error(detail || `Server error: ${r.status} ${r.statusText}`);
+        }
         return r.json();
       })
       .then(json => {
@@ -259,11 +278,12 @@ function UploadBlock({ file, device }) {
       })
       .catch((err) => {
         console.error('Upload failed:', err);
-        setError(
-          `Upload failed: ${err.message}`
-        );
+        setError(err instanceof TypeError
+          ? 'Could not reach the server. Check your internet connection and try again (the server may be waking up).'
+          : err.message);
       })
       .finally(() => setLoading(false));
+    return undefined;
   }, [file, device]);
 
   if (loading) return <LoadingScreen label="Extracting institutional data..." />;

@@ -18,6 +18,7 @@ import rules_engine
 import updates
 import ask_regulations
 import report
+import upload_limits
 
 # Configure logging so OCR debug output is visible
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(name)s] %(levelname)s: %(message)s")
@@ -86,8 +87,9 @@ async def upload(file: UploadFile = File(...), device: str = Form(None),
                  engine: str = Query(None, pattern="^(regex|ai|hybrid|llamaparse)$"),
                  tier: str = Query(None, pattern="^(fast|cost_effective|agentic|agentic_plus)$")):
     logger.info("Upload received: filename=%s, content_type=%s", file.filename, file.content_type)
-    contents = await file.read()
-    logger.info("File size: %d bytes", len(contents))
+    contents = await upload_limits.read_limited(file)            # 413 when over the size limit
+    ctype = upload_limits.check_upload(file.filename, file.content_type, contents)   # 400 empty / 415 wrong kind
+    logger.info("File size: %d bytes, type %s", len(contents), ctype)
     if engine is None:      # default: LlamaParse when it is set up (key + library), otherwise the Tesseract hybrid
         engine = "llamaparse" if llama_parse_engine.is_available() else "hybrid"
 
@@ -97,7 +99,7 @@ async def upload(file: UploadFile = File(...), device: str = Form(None),
 
     # Keep the original image in the private bucket (skipped if S3 is not configured).
     sha256 = hashlib.sha256(contents).hexdigest()
-    stored = await storage.save_file_async(file.filename, contents, file.content_type, sha256)
+    stored = await storage.save_file_async(file.filename, contents, ctype, sha256)
     s3_key = stored["key"] if stored else None
 
     async def finish(result):
@@ -117,7 +119,7 @@ async def upload(file: UploadFile = File(...), device: str = Form(None),
     raw_text = ""
     if engine == "llamaparse":
         lp = await asyncio.to_thread(llama_parse_engine.parse, contents, file.filename,
-                                     file.content_type, tier, sha256)
+                                     ctype, tier, sha256)
         if lp["ok"]:
             raw_text = lp["text"]
             ocr_info.update(source="llamaparse", tier=lp["tier"], pages=lp["pages"], seconds=lp["seconds"],
@@ -128,7 +130,7 @@ async def upload(file: UploadFile = File(...), device: str = Form(None),
             ocr_info["note"] = f"LlamaParse unavailable ({lp['error']}); used Tesseract instead."
             logger.warning("LlamaParse unavailable (%s); falling back to Tesseract", lp["error"])
     if not raw_text.strip():
-        raw_text = ocr_engine.extract_text(contents, file.content_type)
+        raw_text = ocr_engine.extract_text(contents, ctype)
     if not raw_text or not raw_text.strip():
         logger.warning("OCR returned empty text for file: %s", file.filename)
         return await finish({
@@ -168,7 +170,7 @@ async def upload(file: UploadFile = File(...), device: str = Form(None),
     logger.info("Engine: requested=%s used=%s note=%s", engine, engine_info["used"], engine_info["note"])
     # A barcode that can be decoded from the image beats OCR for UDI, Lot Number and Expiry Date.
     decoded = None
-    if (file.content_type or "").startswith("image/"):
+    if (ctype or "").startswith("image/"):
         decoded = await asyncio.to_thread(barcode.decode_image, contents)
     fields = barcode.apply(fields, decoded)
     engine_info["barcode"] = bool(decoded)
