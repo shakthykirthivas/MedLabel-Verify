@@ -363,6 +363,7 @@ function UploadBlock({ file, device }) {
               <p className="text-lead mb-12" style={{ fontSize: '14px', opacity: 0.7 }}>
                 Read with {ocr.source === 'llamaparse' ? `LlamaParse (${ocr.tier})` : 'Tesseract'}
                 {ocr.note ? ` - ${ocr.note}` : ''}.
+                {ocr.cached ? ' This file was scanned before, so a saved copy was used and no credits were spent.' : ''}
               </p>
             )}
             <div className="flex gap-12">

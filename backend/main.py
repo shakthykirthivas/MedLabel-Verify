@@ -115,7 +115,7 @@ async def upload(file: UploadFile = File(...), device: str = Form(None),
     # engine=llamaparse reads the label with LlamaParse; if that fails, Tesseract is used instead.
     # The extraction step after it is the normal hybrid one.
     ocr_info = {"source": "tesseract", "tier": None, "pages": None, "seconds": None,
-                "credits": None, "credits_estimated": False, "note": None}
+                "credits": None, "credits_estimated": False, "note": None, "cached": False}
     raw_text = ""
     if engine == "llamaparse":
         lp = await asyncio.to_thread(llama_parse_engine.parse, contents, file.filename,
@@ -123,7 +123,8 @@ async def upload(file: UploadFile = File(...), device: str = Form(None),
         if lp["ok"]:
             raw_text = lp["text"]
             ocr_info.update(source="llamaparse", tier=lp["tier"], pages=lp["pages"], seconds=lp["seconds"],
-                            credits=lp["credits"], credits_estimated=lp["credits_estimated"])
+                            credits=lp["credits"], credits_estimated=lp["credits_estimated"],
+                            cached=bool(lp.get("cached")))
             if lp["error"]:
                 ocr_info["note"] = f"LlamaParse partly failed ({lp['error']})."
         else:

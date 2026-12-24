@@ -25,6 +25,7 @@ Try it from the backend folder:
 """
 import difflib
 import calendar
+import hashlib
 import json
 import logging
 import os
@@ -34,6 +35,8 @@ import time
 import urllib.error
 import urllib.request
 from collections import OrderedDict
+
+import saved_cache
 
 logger = logging.getLogger("medlabel.ai")
 
@@ -537,12 +540,19 @@ def extract(raw_text: str) -> dict:
             hit = dict(_CACHE[key])
             hit.update(cached=True, seconds=round(time.monotonic() - started, 2))
             return hit
+        disk_key = hashlib.sha256(
+            f"{result['provider']}|{os.getenv('GEMINI_MODEL', '')}|{text}".encode("utf-8")).hexdigest()
+        saved = saved_cache.get("ai", disk_key)                    # saved by an earlier run of the server
+        if saved and saved.get("ok") and saved.get("fields"):
+            _CACHE[key] = dict(saved)
+            return dict(saved, cached=True, seconds=round(time.monotonic() - started, 2))
         answer = _PROVIDERS[result["provider"]](text, _timeout())
         fields = normalize(_parse_json_object(answer))
         fields, dropped, dropped_values = drop_unsupported(fields, text)
         fields = fix_with_udi(fields)
         result.update(ok=True, fields=fields, dropped=dropped, dropped_values=dropped_values)
         _CACHE[key] = dict(result)
+        saved_cache.put("ai", disk_key, result)
         while len(_CACHE) > _CACHE_MAX:
             _CACHE.popitem(last=False)
     except AIError as exc:
