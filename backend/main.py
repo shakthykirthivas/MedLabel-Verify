@@ -37,11 +37,22 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(lifespan=lifespan)
 
+# Only our own website may call this API from a browser. Set ALLOWED_ORIGINS (comma-separated) to change the list,
+# for example when the site gets its own domain.
+DEFAULT_ORIGINS = ["https://med-label-verify.vercel.app", "http://localhost:3000", "http://127.0.0.1:3000"]
+
+
+def allowed_origins() -> list:
+    raw = os.getenv("ALLOWED_ORIGINS", "")
+    listed = [o.strip().rstrip("/") for o in raw.split(",") if o.strip()]
+    return listed or DEFAULT_ORIGINS
+
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_origins=allowed_origins(),
+    allow_methods=["GET", "POST", "OPTIONS"],
+    allow_headers=["Content-Type"],
 )
 
 @app.get("/search")
