@@ -91,7 +91,7 @@ def test_upload_without_s3_still_records_scan(no_ocr):
         assert body["scan_id"] >= 1 and body["image_url"] is None
         scan = client.get(f"/scans/{body['scan_id']}").json()
     assert scan["s3_key"] is None and scan["sha256"] == SHA and scan["filename"] == "label.png"
-    assert scan["results"]["best_match"] == "USA"
+    assert scan["results"]["best_match"] is None
 
 
 def test_upload_with_s3_stores_file_and_returns_link(s3, no_ocr):

@@ -49,6 +49,7 @@ def test_upload_with_empty_ocr_returns_empty_fields(client, monkeypatch):
     assert body["raw_text"] == ""
     assert all(v is None for v in body["extracted_fields"].values())
     assert set(body["compliance"]) == {"USA", "UK", "India", "Japan"}
+    assert body["best_match"] is None            # not "USA": with no text read, no country is the best match
 
 
 def test_upload_parses_fields_from_ocr_text(client, monkeypatch):
