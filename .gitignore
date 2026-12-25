@@ -25,3 +25,6 @@ samples/.ai_cache/
 
 samples/.llama_cache/
 ocr_engines_results.json
+
+.kombai/
+final_results.json
