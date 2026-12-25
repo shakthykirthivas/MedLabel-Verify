@@ -156,7 +156,7 @@ async def upload(file: UploadFile = File(...), device: str = Form(None),
             ]},
             "compliance": compliance.score_all_countries({}, device_rules),
             "device": device_name,
-            "best_match": "USA",
+            "best_match": None,          # nothing was read, so no country can be the best match
             "udi_check": {"status": "no_udi", "message": "No UDI was found on this label.",
                           "parts": None, "gudid": None},
         })

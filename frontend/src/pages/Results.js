@@ -289,6 +289,9 @@ function UploadBlock({ file, device }) {
   if (loading) return <LoadingScreen label="Extracting institutional data..." />;
   if (error) return <ErrorScreen msg={error} />;
   if (!data) return <ErrorScreen msg="No data received from the server." />;
+  if (!data.best_match) {
+    return <ErrorScreen msg="No text could be read from this image. Please try a sharper, well-lit photo of the label, or upload the PDF." />;
+  }
 
   const { extracted_fields, compliance, best_match } = data;
   const countries = ['USA', 'UK', 'India', 'Japan'];
