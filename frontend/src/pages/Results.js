@@ -5,91 +5,6 @@ import './Results.css';
 import { API_URL } from '../config';
 const FULL_NAMES = { USA: 'United States', UK: 'United Kingdom', India: 'India', Japan: 'Japan' };
 
-const REGULATORY_MARKS = {
-  USA: ['UDI', 'Rx Only'],
-  UK: ['UKCA', 'UK Responsible Person (UKRP)'],
-  India: ['Manufacturing License No.', 'Import License No.', 'CDSCO Registration'],
-  Japan: ['MAH', 'Japanese Labeling'],
-};
-
-const DEVICE_DB = {
-  'Thermometer': {
-    name: 'Thermometer', category: 'Diagnostic',
-    description: 'A medical device used to measure body temperature. Available in digital, infrared, and mercury variants for clinical and home use.',
-    image_url: '/images/devices/thermometer.jpg',
-  },
-  'Syringe': {
-    name: 'Syringe', category: 'Injection Device',
-    description: 'A simple pump consisting of a plunger that fits tightly within a cylindrical tube, used for injecting or withdrawing fluids.',
-    image_url: '/images/devices/syringe.jpg',
-  },
-  'Blood Pressure Monitor': {
-    name: 'Blood Pressure Monitor', category: 'Diagnostic',
-    description: 'A medical device used to measure blood pressure, consisting of an inflatable cuff to collapse and release the artery under the cuff in a controlled way.',
-    image_url: '/images/devices/blood_pressure_monitor.jpg',
-  },
-  'Pulse Oximeter': {
-    name: 'Pulse Oximeter', category: 'Monitoring',
-    description: "A non-invasive method for monitoring a person's oxygen saturation and pulse rate. Commonly used for patients in clinical settings.",
-    image_url: '/images/devices/pulse_oximeter.jpg',
-  },
-  'Stethoscope': {
-    name: 'Stethoscope', category: 'Diagnostic',
-    description: 'An acoustic medical device used for auscultation, for listening to internal sounds of a human or animal body such as heart and breath sounds.',
-    image_url: '/images/devices/stethoscope.jpg',
-  },
-  'Glucometer': {
-    name: 'Glucometer', category: 'Diagnostic',
-    description: 'A medical device for determining the concentration of glucose in the blood. Used by patients with diabetes to self-monitor blood glucose levels.',
-    image_url: '/images/devices/glucometer.jpg',
-  },
-  'Nebulizer': {
-    name: 'Nebulizer', category: 'Respiratory',
-    description: 'A drug delivery device used to administer medication in the form of a mist inhaled into the lungs, used for treating asthma and COPD.',
-    image_url: '/images/devices/nebulizer.jpg',
-  },
-  'ECG Machine': {
-    name: 'ECG Machine', category: 'Cardiac Monitoring',
-    description: 'An electrocardiogram machine that records the electrical activity of the heart over a period of time using electrodes placed on the skin.',
-    image_url: '/images/devices/ecg_machine.jpg',
-  },
-  'Defibrillator': {
-    name: 'Defibrillator', category: 'Emergency',
-    description: 'A device that gives a high energy electric shock to the heart through the chest wall to a person in cardiac arrest.',
-    image_url: '/images/devices/defibrillator.jpg',
-  },
-  'Infusion Pump': {
-    name: 'Infusion Pump', category: 'Drug Delivery',
-    description: "A medical device that delivers fluids, such as nutrients and medications, into a patient's body in controlled amounts.",
-    image_url: '/images/devices/infusion_pump.jpg',
-  },
-  'Surgical Mask': {
-    name: 'Surgical Mask', category: 'PPE',
-    description: 'A loose-fitting, disposable device that creates a physical barrier between the mouth and nose of the wearer and potential contaminants in the immediate environment.',
-    image_url: '/images/devices/surgical_mask.jpg',
-  },
-  'Wheelchair': {
-    name: 'Wheelchair', category: 'Mobility Aid',
-    description: 'A wheeled mobility device in which the user sits, for use by people for whom walking is difficult or impossible due to illness, injury, or disability.',
-    image_url: '/images/devices/wheelchair.jpg',
-  },
-  'Hearing Aid': {
-    name: 'Hearing Aid', category: 'Auditory',
-    description: 'A small electronic device worn in or behind the ear to make some sounds louder so a person with hearing loss can listen, communicate, and participate more fully in daily activities.',
-    image_url: '/images/devices/hearing_aid.jpg',
-  },
-  'MRI Machine': {
-    name: 'MRI Machine', category: 'Imaging',
-    description: 'A large tube-shaped machine that uses a magnetic field and radio waves to create detailed images of the organs and tissues within the body.',
-    image_url: '/images/devices/mri_machine.jpg',
-  },
-  'X-Ray Machine': {
-    name: 'X-Ray Machine', category: 'Imaging',
-    description: 'A medical imaging device that uses X-ray radiation to produce images of the internal structures of the body, primarily bones and dense tissues.',
-    image_url: '/images/devices/x_ray_machine.jpg',
-  },
-};
-
 export default function Results() {
   const location = useLocation();
   const navigate = useNavigate();
@@ -141,35 +56,39 @@ export default function Results() {
 }
 
 function SearchBlock({ query }) {
-  const [requirements, setRequirements] = useState(null);
-  const [reqError, setReqError] = useState(null);
+  const [found, setFound] = useState(null);        // { device, requirements } from the backend
+  const [notFound, setNotFound] = useState(false);
+  const [loadError, setLoadError] = useState(null);
 
   useEffect(() => {
-    fetch(`${API_URL}/requirements`)
+    setFound(null); setNotFound(false); setLoadError(null);
+    fetch(`${API_URL}/search?device=${encodeURIComponent(query)}`)
       .then(r => {
         if (!r.ok) throw new Error(`Server error: ${r.status}`);
         return r.json();
       })
-      .then(setRequirements)
-      .catch(err => setReqError(err.message));
-  }, []);
+      .then(json => {
+        if (json.error || !json.device) setNotFound(true);
+        else setFound(json);
+      })
+      .catch(err => setLoadError(err.message));
+  }, [query]);
 
-  const device = DEVICE_DB[query] || DEVICE_DB[
-    Object.keys(DEVICE_DB).find(k => k.toLowerCase() === query.toLowerCase())
-  ];
-
-  if (!device) {
+  if (loadError) {
+    return <ErrorScreen msg={`Could not load the device: ${loadError}`} />;
+  }
+  if (notFound) {
     return (
       <ErrorScreen msg={`"${query}" was not found in the device registry. Please search for a supported medical device.`} />
     );
   }
+  if (!found) return <LoadingScreen label="Loading requirements..." />;
+
+  const device = found.device;
+  const requirements = found.requirements || {};
 
   const countries = ['USA', 'UK', 'India', 'Japan'];
 
-  if (reqError) {
-    return <ErrorScreen msg={`Could not load the requirements list: ${reqError}`} />;
-  }
-  if (!requirements) return <LoadingScreen label="Loading requirements..." />;
 
   return (
     <div className="view-container">
@@ -214,20 +133,10 @@ function SearchBlock({ query }) {
                 <span className="text-xs-bold">{FULL_NAMES[c]}</span>
               </div>
               <ul className="field-list">
-                {((requirements[c] && requirements[c].required) || []).map((f, i) => (
+                {(requirements[c] || []).map((f, i) => (
                   <li key={i}><i className="ti ti-check"></i> {f}</li>
                 ))}
               </ul>
-              <div style={{ padding: '16px 0 8px', borderTop: '1px solid var(--color-border)', marginTop: '16px' }}>
-                <span style={{ fontSize: '10px', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.1em', opacity: 0.5 }}>
-                  Regulatory Marks
-                </span>
-                {REGULATORY_MARKS[c].map((m, i) => (
-                  <div key={i} style={{ fontSize: '13px', fontWeight: 600, color: 'var(--color-accent)', marginTop: '6px' }}>
-                    <i className="ti ti-shield-check" style={{ marginRight: '6px' }}></i>{m}
-                  </div>
-                ))}
-              </div>
             </div>
           ))}
         </div>

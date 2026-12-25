@@ -114,3 +114,19 @@ def test_upload_survives_gudid_being_down(client, monkeypatch):
 def test_upload_without_udi_reports_no_udi(client, monkeypatch):
     monkeypatch.setattr(ocr_engine, "extract_text", lambda data, content_type: "")
     assert post_png(client).json()["udi_check"]["status"] == "no_udi"
+
+
+# ---------- the device list comes from the database ----------
+def test_devices_lists_every_supported_device(client):
+    body = client.get("/devices").json()
+    names = [d["name"] for d in body]
+    assert len(names) == 15 and len(set(names)) == 15
+    assert "Syringe" in names and "X-Ray Machine" in names
+    assert all(d["category"] for d in body)
+
+
+def test_search_returns_device_and_its_requirements_per_country(client):
+    body = client.get("/search", params={"device": "Syringe"}).json()
+    assert body["device"]["name"] == "Syringe" and body["device"]["image_url"]
+    assert set(body["requirements"]) == {"USA", "UK", "India", "Japan"}
+    assert all(isinstance(v, list) and v for v in body["requirements"].values())

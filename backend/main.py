@@ -62,6 +62,12 @@ async def search(device: str):
         return {"error": "Device not found", "device": None}
     return {"device": result, "requirements": result.pop("requirements")}
 
+@app.get("/devices")
+async def devices():
+    """The supported devices (name and category). The website builds its search list and dropdown from this."""
+    return await database.get_all_devices()
+
+
 @app.get("/requirements")
 async def requirements():
     """Single source of truth for per-country label requirements (used by the frontend)."""
