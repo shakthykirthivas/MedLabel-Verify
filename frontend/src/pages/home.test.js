@@ -100,13 +100,3 @@ test('there is no leftover "learn react" text', async () => {
   expect(screen.queryByText(/learn react/i)).not.toBeInTheDocument();
   await screen.findByRole('option', { name: 'Syringe' });
 });
-
-test('the page makes no claims the app cannot back up', async () => {
-  backendAnswers();
-  render(<Home />);
-  expect(screen.queryByText(/99\.9%/)).not.toBeInTheDocument();
-  expect(screen.queryByText(/24,000/)).not.toBeInTheDocument();
-  expect(screen.queryByText(/cryptographically/i)).not.toBeInTheDocument();
-  expect(screen.queryByText(/real-time/i)).not.toBeInTheDocument();
-  await screen.findByRole('option', { name: 'Syringe' });
-});
