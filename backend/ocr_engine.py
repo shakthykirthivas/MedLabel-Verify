@@ -911,13 +911,20 @@ def _recover_gs1(img_gray) -> str:
     return None
 
 
+MAX_PDF_PAGES = 5          # read at most this many pages of a PDF (a label sheet is rarely longer)
+
+
 def _ocr_pdf(file_bytes: bytes) -> str:
+    """Read the first MAX_PDF_PAGES pages of a PDF and join their text (page order)."""
     if not PDF_OK:
         return ""
-    pages = convert_from_bytes(file_bytes, first_page=1, last_page=1, dpi=300)
-    if not pages:
-        return ""
-    return _ocr_image(_pil_to_bytes(pages[0]))
+    pages = convert_from_bytes(file_bytes, first_page=1, last_page=MAX_PDF_PAGES, dpi=300)
+    texts = []
+    for page in pages:
+        text = _ocr_image(_pil_to_bytes(page))
+        if text and text.strip():
+            texts.append(text.strip())
+    return "\n\n".join(texts)
 
 
 def _pil_to_bytes(img) -> bytes:
