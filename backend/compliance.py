@@ -63,8 +63,8 @@ FIELD_ALIASES = {
     "UK Responsible Person":   ["UK Responsible Person"],
     "Rx Only":                 ["Rx Only"],
     "UDI":                     ["UDI"],
-    # FDA-compliant labeling — infer from Rx Only or UDI presence
-    # Japanese-language label — infer from MAH presence
+    # "FDA-compliant labeling" and "Japanese-language label" are NOT guessed from other fields:
+    # see MANUAL_CHECK_FIELDS below (a person checks them by eye).
 }
 
 # ---------------------------------------------------------------------------
