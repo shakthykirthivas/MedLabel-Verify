@@ -3,22 +3,18 @@ import { useNavigate } from 'react-router-dom';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Navbar from '../components/Navbar';
+import { API_URL } from '../config';
 import './Home.css';
 
 gsap.registerPlugin(ScrollTrigger);
-
-const SUPPORTED_DEVICES = [
-  'Thermometer', 'Syringe', 'Blood Pressure Monitor', 'Pulse Oximeter',
-  'Stethoscope', 'Glucometer', 'Nebulizer', 'ECG Machine', 'Defibrillator',
-  'Infusion Pump', 'Surgical Mask', 'Wheelchair', 'Hearing Aid',
-  'MRI Machine', 'X-Ray Machine'
-];
 
 export default function Home() {
   const [query, setQuery] = useState('');
   const [searchError, setSearchError] = useState('');
   const [cameraOpen, setCameraOpen] = useState(false);
   const [device, setDevice] = useState('');   // optional: check the label against this device's own rules
+  const [devices, setDevices] = useState([]);   // supported device names, loaded from the backend (/devices)
+  const [devicesError, setDevicesError] = useState(false);
   const navigate = useNavigate();
 
   const imageInputRef = useRef(null);
@@ -27,6 +23,16 @@ export default function Home() {
 
   const timelineRef = useRef(null);
   const progressRef = useRef(null);
+
+  useEffect(() => {
+    fetch(`${API_URL}/devices`)
+      .then(r => {
+        if (!r.ok) throw new Error(`Server error: ${r.status}`);
+        return r.json();
+      })
+      .then(list => setDevices(list.map(d => d.name)))
+      .catch(() => setDevicesError(true));
+  }, []);
 
   useEffect(() => {
     const ctx = gsap.context(() => {
@@ -62,13 +68,17 @@ export default function Home() {
   };
 
   const doSearch = (q) => {
-    const matched = SUPPORTED_DEVICES.find(d => d.toLowerCase() === q.toLowerCase());
+    if (devices.length === 0) {
+      setSearchError('The device list has not loaded yet. Please check your connection, wait a moment and try again.');
+      return;
+    }
+    const matched = devices.find(d => d.toLowerCase() === q.toLowerCase());
     if (matched) {
       setSearchError('');
       navigate(`/results?q=${encodeURIComponent(matched)}`);
     } else {
       setSearchError(
-        `"${q}" was not found in the device registry. Supported devices include: Thermometer, Syringe, Blood Pressure Monitor, Pulse Oximeter, Stethoscope, Glucometer, Nebulizer, ECG Machine, Defibrillator, Infusion Pump, Surgical Mask, Wheelchair, Hearing Aid, MRI Machine, X-Ray Machine.`
+        `"${q}" was not found in the device registry. Supported devices include: ${devices.join(', ')}.`
       );
     }
   };
@@ -179,11 +189,16 @@ export default function Home() {
                 }}
               >
                 <option value="">Not sure — use the general rules</option>
-                {SUPPORTED_DEVICES.map(d => <option key={d} value={d}>{d}</option>)}
+                {devices.map(d => <option key={d} value={d}>{d}</option>)}
               </select>
               <p style={{ fontSize: '11px', opacity: 0.55, marginTop: '6px', maxWidth: '360px', lineHeight: 1.5 }}>
                 Choose a device before you scan to check the label against that device's own requirements.
               </p>
+              {devicesError && (
+                <p style={{ fontSize: '12px', color: 'var(--color-error)', marginTop: '6px', maxWidth: '360px' }}>
+                  The device list could not be loaded. The server may be waking up: reload the page in a minute.
+                </p>
+              )}
             </div>
 
             {/* Upload Options */}
