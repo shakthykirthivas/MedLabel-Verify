@@ -24,7 +24,7 @@ export default function Results() {
   return (
     <div className="results-site">
       <div className="utility-bar">
-        Internal Audit Protocol 0x8F2A &middot; Confidential Regulatory Output
+        Label compliance check
       </div>
       <Navbar />
       <main className="results-content">
@@ -47,7 +47,7 @@ export default function Results() {
         </div>
         <div className="swiss-grid pt-12">
           <div className="col-span-12 text-center text-xs-bold opacity-40">
-            &copy; 2026 MedLabel Verify INC. All rights reserved. Precision compliance technology. Zurich, Switzerland.
+            &copy; 2026 MedLabel Verify INC. All rights reserved. Precision compliance technology.
           </div>
         </div>
       </footer>
@@ -441,7 +441,7 @@ function UploadBlock({ file, device }) {
                   </div>
                   <div className="col-span-6">
                     <div className="font-mono text-sm opacity-60">
-                      {found ? val : 'REDACTED: Field could not be located on target surface.'}
+                      {found ? val : 'Not found on the label.'}
                     </div>
                     {found && confidence[f] && <ConfidenceBadge level={confidence[f]} />}
                     {!found && <WhyPanel rules={rulesForField(f)} country={explainCountry} />}
