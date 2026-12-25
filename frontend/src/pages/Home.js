@@ -132,7 +132,7 @@ export default function Home() {
           <div className="col-span-7">
             <div className="mb-8 flex items-center gap-3 hero-reveal">
               <span className="tag-eyebrow">Global Standards</span>
-              <span className="sub-eyebrow">Regulatory Compliance Platform v4.2</span>
+              <span className="sub-eyebrow">USA · UK · India · Japan</span>
             </div>
             <h1 className="text-h1 mb-8 hero-reveal">
               Medical Device Label<br />
@@ -144,7 +144,7 @@ export default function Home() {
               MedLabel Verify is a web application for medical device label verification, OCR-based label scanning, regulatory mark detection, country identification (USA, UK, India, and Japan), and compliance analysis based on country-specific labeling requirements.
             </p>
             <p className="text-lead mb-12 hero-reveal">
-              Verify medical device labels against the world's strictest regulations in seconds. Our platform provides deterministic verification for FDA, MHRA, CDSCO, and PMDA requirements.
+              Check a medical device label against the FDA, MHRA, CDSCO and PMDA labelling rules in seconds, with the reason, the fix and the legal source for every rule.
             </p>
 
             {/* Search Bar */}
@@ -214,7 +214,7 @@ export default function Home() {
               </button>
             </div>
             <p style={{ fontSize: '11px', opacity: 0.45, marginTop: '10px', letterSpacing: '0.05em' }}>
-              Supported formats: JPG, PNG, WEBP, PDF
+              Supported formats: JPG, PNG, WEBP, PDF · up to 10 MB
             </p>
 
             <div className="flex items-center gap-8 hero-reveal" style={{ marginTop: '32px' }}>
@@ -252,10 +252,10 @@ export default function Home() {
               <div className="spine-progress" ref={progressRef}></div>
             </div>
             {[
-              { phase: '01', title: 'Ingestion & Pre-processing', desc: 'Native PDF or high-resolution imagery is ingested via encrypted channel. Multi-spectrum noise reduction ensures clinical-grade legibility.' },
-              { phase: '02', title: 'Parameter Extraction', desc: 'Proprietary vision models extract device names, manufacturer details, lot numbers, and symbols with 99.9% accuracy.' },
-              { phase: '03', title: 'Regulatory Cross-Check', desc: 'Extracted data points are compared against a real-time updated library of 24,000+ national regulatory requirements.' },
-              { phase: '04', title: 'Compliance Certification', desc: 'A cryptographically signed compliance report is generated, detailing specific passes or flags for each target jurisdiction.' }
+              { phase: '01', title: 'Ingestion & Pre-processing', desc: 'Your photo or PDF is checked (JPG, PNG, WebP, TIFF or PDF, up to 10 MB). Photos are straightened and evened out before the text is read.' },
+              { phase: '02', title: 'Parameter Extraction', desc: 'LlamaParse reads the text and printed symbols, barcodes are decoded, and an AI model with rule-based readers picks out the fields. About 93% of fields were read correctly on our 12 test labels.' },
+              { phase: '03', title: 'Regulatory Cross-Check', desc: 'The fields are compared with the labelling rules of the USA, UK, India and Japan. Every rule shows why it exists, how to fix it and the law it comes from.' },
+              { phase: '04', title: 'Compliance Report', desc: 'You get a score and verdict for each country and a downloadable PDF listing what failed and how to fix it. It is guidance, not legal advice.' }
             ].map((step, i, arr) => (
               <div key={i} className={`pipeline-step pl-20 relative ${i !== arr.length - 1 ? 'mb-24' : ''}`}>
                 <div className="step-marker"></div>
@@ -336,7 +336,7 @@ export default function Home() {
             &copy; 2026 MedLabel Verify INC. All rights reserved. Precision compliance technology.
           </div>
           <div className="col-span-6 text-right status-copy">
-            System Status: <span className="text-success">Operational</span> &middot; HQ: Zurich, Switzerland
+            System Status: <span className="text-success">Operational</span>
           </div>
         </div>
       </footer>
