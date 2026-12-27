@@ -23,15 +23,15 @@ def test_score_all_countries_returns_four():
 
 
 def test_missing_fields_are_listed():
-    s = compliance.score_compliance({"Device Name": "X"}, "UK")
-    assert "Manufacturer" in s["missing"]
-    assert s["found"] == ["Device Name"]
+    s = compliance.score_compliance({"Manufacturer": "X"}, "UK")
+    assert "Lot Number" in s["missing"]
+    assert s["found"] == ["Manufacturer"]
     assert s["percentage"] == round(100 / len(s["required"]), 1)
 
 
 def test_blank_values_do_not_count():
-    s = compliance.score_compliance({"Device Name": "   "}, "UK")
-    assert "Device Name" in s["missing"]
+    s = compliance.score_compliance({"Manufacturer": "   "}, "UK")
+    assert "Manufacturer" in s["missing"]
 
 
 def test_ukca_mark_satisfies_ukca_requirement():
@@ -46,7 +46,7 @@ def test_ce_mark_is_accepted_in_the_uk_and_uk_rp_is_then_not_required():
     assert s["not_required"] == ["UK Responsible Person"]
     assert "UK Responsible Person" not in s["missing"]
     checkable = len(s["required"]) - len(s["manual_check"]) - 1
-    assert checkable == 7
+    assert checkable == 4
 
 
 def test_uk_responsible_person_still_required_with_a_ukca_mark():
@@ -87,8 +87,9 @@ def test_japanese_language_is_not_invented():
     assert "Japanese-language label" not in compliance.score_compliance(fields, "Japan")["found"]
 
 
-def test_one_licence_does_not_satisfy_both():
-    s = compliance.score_compliance({"License Numbers": "MFG/MD/2023/000124"}, "India")
+def test_one_licence_does_not_satisfy_both_kinds_in_a_device_list():
+    s = compliance.score_compliance({"License Numbers": "MFG/MD/2023/000124"}, "India",
+                                    ["Manufacturing License No.", "Import License No."])
     assert not ({"Manufacturing License No.", "Import License No."} <= set(s["found"]))
 
 
@@ -111,16 +112,19 @@ def test_unverifiable_requirements_are_listed_for_manual_check():
 
 
 def test_manual_items_count_as_not_found_in_the_percentage():
-    # USA has 8 requirements, 1 is manual (not proven) -> 7 of 8 found = 87.5%
+    # USA has 5 requirements, 1 is manual (not proven) -> 4 of 5 found = 80%
     s = compliance.score_compliance(FULL_USA, "USA")
-    assert s["percentage"] == 87.5 and s["passed"]
+    assert s["percentage"] == 80.0 and s["passed"]
 
 
 def test_manual_items_do_not_favour_a_country():
-    # one match only: every country has the same number of requirements -> same denominator
+    # a manual item stays in the total, so it never raises a country's percentage
     one = {"Device Name": "X"}
-    pct = {c: compliance.score_compliance(one, c)["percentage"] for c in ("USA", "UK", "India", "Japan")}
-    assert len(set(pct.values())) == 1
+    usa = compliance.score_compliance(one, "USA")
+    assert "FDA-compliant labeling" in usa["manual_check"]
+    assert usa["percentage"] == round(100 / len(usa["required"]), 1)
+    japan = compliance.score_compliance(one, "Japan")
+    assert japan["percentage"] == round(100 / len(japan["required"]), 1)
 
 
 def test_japan_language_requirement_is_manual():
@@ -129,13 +133,48 @@ def test_japan_language_requirement_is_manual():
 
 
 def test_licence_kind_is_recognised():
-    mfg = compliance.score_compliance({"License Numbers": "MFG/MD/2023/000124"}, "India")
+    both = ["Manufacturing License No.", "Import License No."]
+    mfg = compliance.score_compliance({"License Numbers": "MFG/MD/2023/000124"}, "India", both)
     assert "Manufacturing License No." in mfg["found"] and "Import License No." in mfg["missing"]
-    imp = compliance.score_compliance({"License Numbers": "IMP/MD/2023/000567"}, "India")
+    imp = compliance.score_compliance({"License Numbers": "IMP/MD/2023/000567"}, "India", both)
     assert "Import License No." in imp["found"] and "Manufacturing License No." in imp["missing"]
 
 
-def test_unknown_kind_of_licence_goes_to_manual_check():
-    s = compliance.score_compliance({"License Numbers": "AB-1234-XY"}, "India")
-    assert {"Manufacturing License No.", "Import License No."} <= set(s["manual_check"])
-    assert not ({"Manufacturing License No.", "Import License No."} & set(s["found"]))
+def test_either_kind_of_licence_satisfies_the_india_rule():
+    # rules.json in-licence: "Manufacturing or import licence number" - one of them is enough
+    for lic in ("MFG/MD/2023/000124", "IMP/MD/2023/000567", "AB-1234-XY"):
+        s = compliance.score_compliance({"License Numbers": lic}, "India")
+        assert "Manufacturing or import licence no." in s["found"]
+    assert "Manufacturing or import licence no." in compliance.score_compliance({}, "India")["missing"]
+
+
+def test_unknown_kind_of_licence_goes_to_manual_check_in_a_device_list():
+    both = ["Manufacturing License No.", "Import License No."]
+    s = compliance.score_compliance({"License Numbers": "AB-1234-XY"}, "India", both)
+    assert set(both) <= set(s["manual_check"])
+    assert not (set(both) & set(s["found"]))
+
+
+# ---- scoring follows rules.json ----------------------------------------------
+def test_every_required_item_is_backed_by_a_rule():
+    import rules_engine
+    rules = rules_engine.load_rules()
+    for country, items in compliance.COUNTRY_RULES.items():
+        ids = {r["id"] for r in rules[country]}
+        assert set(compliance.ITEM_RULES[country]) == set(items)
+        for item, rule_id in compliance.ITEM_RULES[country].items():
+            assert rule_id in ids, (country, item, rule_id)
+
+
+def test_udi_is_not_required_in_the_uk_or_india():
+    assert "UDI" not in compliance.COUNTRY_RULES["UK"] and "UDI" not in compliance.COUNTRY_RULES["India"]
+    for country in ("UK", "India"):
+        s = compliance.score_compliance({}, country, ["Device Name", "UDI"])
+        assert "UDI" not in s["required"] + s["missing"]
+    assert "UDI" in compliance.score_compliance({}, "USA", ["Device Name", "UDI"])["missing"]
+
+
+def test_regulations_page_lists_the_same_required_items_as_the_score():
+    import ask_regulations
+    for r in ask_regulations.page_info()["regulators"]:
+        assert sorted(f["name"] for f in r["requiredFields"]) == sorted(compliance.COUNTRY_RULES[r["country"]])

@@ -1,62 +1,69 @@
 """
 compliance.py — Country-specific label requirements and compliance scoring
-Aligned with ISO 15223-1 symbol detection and frontend COUNTRY_REQUIREMENTS.
+Required items follow the verified rules in rules.json (see ITEM_RULES).
 """
 
 import re
 
 # ---------------------------------------------------------------------------
-# Required fields per country — must match frontend COUNTRY_REQUIREMENTS
+# Required items per country — each one is backed by a rule in rules.json
 # ---------------------------------------------------------------------------
 COUNTRY_RULES = {
     "USA": [
         "Device Name",
         "Manufacturer",
         "UDI",
-        "Lot Number",
-        "Expiry Date",
-        "Warnings",
         "Rx Only",
         "FDA-compliant labeling",
     ],
     "UK": [
-        "Device Name",
         "Manufacturer",
-        "UDI",
         "Lot Number",
         "Expiry Date",
-        "Warnings",
         "UKCA or CE marking",
         "UK Responsible Person",
     ],
     "India": [
         "Device Name",
         "Manufacturer",
-        "UDI",
         "Lot Number",
         "Expiry Date",
         "Warnings",
-        "Manufacturing License No.",
-        "Import License No.",
+        "Manufacturing or import licence no.",
     ],
     "Japan": [
         "Device Name",
-        "Manufacturer",
-        "UDI",
         "Lot Number",
         "Expiry Date",
-        "Warnings",
         "MAH",
         "Japanese-language label",
     ],
 }
+
+# Every item above is backed by a rule in rules.json (verified source). The tests check this map,
+# so a "missing" item in the score always has a rule, a reason and a source behind it.
+ITEM_RULES = {
+    "USA": {"Device Name": "usa-device-name", "Manufacturer": "usa-manufacturer", "UDI": "usa-udi",
+            "Rx Only": "usa-rx-only", "FDA-compliant labeling": "usa-english"},
+    "UK": {"Manufacturer": "uk-manufacturer", "Lot Number": "uk-lot-expiry", "Expiry Date": "uk-lot-expiry",
+           "UKCA or CE marking": "uk-marking", "UK Responsible Person": "uk-rp"},
+    "India": {"Device Name": "india-device-name", "Manufacturer": "in-manufacturer", "Lot Number": "in-lot",
+              "Expiry Date": "in-dates", "Warnings": "in-warnings",
+              "Manufacturing or import licence no.": "in-licence"},
+    "Japan": {"Device Name": "jp-name", "Lot Number": "jp-lot", "Expiry Date": "jp-expiry",
+              "MAH": "jp-mah", "Japanese-language label": "jp-language"},
+}
+
+# A device's own list (database) can name items the law does not require on the label.
+# UDI is not a label requirement in the UK (UK MDR 2002) or India (MDR 2017) today.
+NOT_A_LABEL_RULE = {"UK": {"UDI"}, "India": {"UDI"}}
 
 # ---------------------------------------------------------------------------
 # Field aliases — map OCR-extracted keys → compliance rule keys
 # ---------------------------------------------------------------------------
 FIELD_ALIASES = {
     # OCR key                  → compliance rule key
-    "License Numbers":         ["Manufacturing License No.", "Import License No."],
+    "License Numbers":         ["Manufacturing License No.", "Import License No.", "Manufacturing or import licence no."],
     "UKCA Mark":               ["UKCA marking", "UKCA or CE marking"],
     "CE Mark":                 ["UKCA or CE marking"],
     "MAH":                     ["MAH"],
@@ -95,6 +102,7 @@ DEVICE_RULE_TO_FIELD = {
     "License Numbers": "License Numbers",
     "Manufacturing License No.": "Manufacturing License No.",
     "Import License No.": "Import License No.",
+    "Manufacturing or import licence no.": "License Numbers",   # rule in-licence: either kind is enough
 }
 
 # ---------------------------------------------------------------------------
@@ -189,6 +197,7 @@ def score_compliance(extracted_fields: dict, country: str, required=None) -> dic
     manual_set = _manual_fields(extracted_fields)
     not_required_set = _not_required(extracted_fields, country)
     required = list(required) if required is not None else COUNTRY_RULES.get(country, [])
+    required = [f for f in required if f not in NOT_A_LABEL_RULE.get(country, ())]
     found, missing, manual, not_required = [], [], [], []
 
     for field in required:
