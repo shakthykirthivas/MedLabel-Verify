@@ -14,7 +14,7 @@ const FAQS = [
   },
   {
     q: 'What image formats are supported?',
-    a: 'You can upload JPG, JPEG, PNG, and PDF files. For best results, use a clear, well-lit, high-resolution image with the label text fully visible and in focus.',
+    a: 'You can upload JPG, PNG, WebP, TIFF and PDF files, up to 10 MB each. PDFs are read up to the first five pages. For best results, use a clear, well-lit, high-resolution image with the label text fully visible and in focus.',
   },
   {
     q: 'What does compliance percentage mean?',
@@ -26,13 +26,13 @@ const FAQS = [
   },
   {
     q: 'What is a UDI?',
-    a: 'UDI stands for Unique Device Identifier. It is a code that uniquely identifies a medical device and consists of a Device Identifier (DI) and a Production Identifier (PI). It is required by FDA (USA) and PMDA (Japan).',
+    a: 'UDI stands for Unique Device Identifier. It is a code that uniquely identifies a medical device and consists of a Device Identifier (DI) and a Production Identifier (PI). The FDA (USA) requires it on most devices. In Japan a GS1 barcode is expected on many devices. The UK and India do not require it on the label today, but both are moving towards a UDI system.',
   },
 ];
 
 const HOW_TO_USE = [
   { step: '01', title: 'Search a Medical Device', desc: 'Enter a device name in the search bar on the Home page and press Enter or click Search. The system will look up the device and display its regulatory requirements.' },
-  { step: '02', title: 'Upload a Label Image or PDF', desc: 'Use Camera Scan to photograph a label live, Gallery Upload to select an image from your device, or Document Upload to submit a PDF or image file.' },
+  { step: '02', title: 'Upload a Label Image or PDF', desc: 'Use the photo option to upload an image of a label, or the document option to upload a PDF.' },
   { step: '03', title: 'OCR Extracts Label Information', desc: 'The system uses OCR to automatically extract fields such as Device Name, UDI, Lot Number, Expiry Date, Manufacturer, MAH, Warnings, and more from the uploaded label.' },
   { step: '04', title: 'System Identifies Country', desc: 'Based on the extracted fields, the system compares the label content against regulatory requirements for USA, UK, India, and Japan to identify the best-matching country.' },
   { step: '05', title: 'Compliance Percentage is Calculated', desc: 'For each country, the system calculates: Compliance % = (Detected Required Labels ÷ Total Required Labels) × 100 and displays found and missing labels for each jurisdiction.' },
@@ -99,7 +99,7 @@ export default function Help() {
   return (
     <div className="help-site">
       <div className="utility-bar">
-        User Support Infrastructure &middot; Protocol Support v2.1
+        Help &middot; Using MedLabel Verify
       </div>
 
       <Navbar />
