@@ -10,15 +10,15 @@ const REGULATIONS = [
     authority: 'FDA',
     fullName: 'Food and Drug Administration',
     framework: '21 CFR Part 801 / UDI Rule',
-    summary: "The FDA requires medical device labels to carry a Unique Device Identifier (UDI), manufacturer details, and clear warnings. Class II and III devices face stricter labeling under 510(k) and PMA pathways.",
+    summary: "The FDA requires medical device labels to carry a Unique Device Identifier (UDI), manufacturer details, and clear warnings. Some devices also have extra labeling rules tied to their device type.",
     requiredFields: [
-      { name: 'Device Name', note: 'Must match 510(k)/PMA submission exactly.' },
-      { name: 'UDI', note: 'Device Identifier (DI) + Production Identifier (PI).' },
+      { name: 'Device Name', note: 'Statement of identity. Required on over-the-counter devices in package form (21 CFR 801.61).' },
+      { name: 'UDI', note: 'Device Identifier (DI) + Production Identifier (PI), unless an exception applies (21 CFR 801.20).' },
       { name: 'Manufacturer', note: 'Name and place of business of manufacturer or distributor.' },
       { name: 'Warnings', note: 'Specific federal law restriction statements.' },
       { name: 'Expiry Date', note: 'Required where shelf-life is a critical factor.' },
       { name: 'Lot Number', note: 'Batch or serial number for traceability.' },
-      { name: 'Rx Only', note: 'Prescription only statement as per 21 CFR 801.109.' },
+      { name: 'Rx Only', note: 'Prescription statement for prescription devices (21 CFR 801.109).' },
       { name: 'FDA-compliant labeling', note: 'Compliance with 21 CFR 801 labeling requirements.' },
     ],
     optionalFields: [
@@ -34,7 +34,7 @@ const REGULATIONS = [
     ],
     countrySpecific: [
       'GUDID (Global Unique Device Identification Database) submission required.',
-      '510(k) clearance or PMA approval must be referenced on label.',
+      'There is no FDA rule that requires a 510(k) or PMA number on the label; implying official approval can even be misleading.',
       'English labeling required; foreign-language additions are permitted.',
     ],
   },
@@ -43,32 +43,31 @@ const REGULATIONS = [
     authority: 'MHRA',
     fullName: 'Medicines and Healthcare products Regulatory Agency',
     framework: 'UK MDR 2002 / UKCA Marking',
-    summary: "Post-Brexit, the UK follows its own MDR 2002 framework. Devices must carry a UKCA mark and list a UK Responsible Person for manufacturers based outside Great Britain.",
+    summary: "Post-Brexit, the UK follows its own MDR 2002 framework. Devices must carry a UKCA or CE mark (CE is still accepted in Great Britain for now) and list a UK Responsible Person for manufacturers based outside the UK.",
     requiredFields: [
       { name: 'Device Name', note: 'Common or trade name.' },
       { name: 'Manufacturer', note: 'Full name and registered business address.' },
-      { name: 'UKCA marking', note: 'Required for devices marketed in Great Britain.' },
+      { name: 'UKCA or CE marking', note: 'UKCA marking, or CE marking while it is still accepted in Great Britain.' },
       { name: 'UK Responsible Person', note: 'UK Responsible Person details for non-UK manufacturers.' },
-      { name: 'Expiry Date', note: 'Mandatory for all limited-life devices.' },
-      { name: 'UDI', note: 'UDI required per UK MDR Schedule 1.' },
-      { name: 'Lot Number', note: 'Batch number for traceability.' },
+      { name: 'Expiry Date', note: 'Use-by date for devices with a limited life.' },
+      { name: 'Lot Number', note: 'Batch or serial number, where applicable.' },
       { name: 'Warnings', note: 'Hazard and precautionary statements in English.' },
     ],
     optionalFields: [
-      { name: 'CE Marking', note: 'CE marking accepted for Northern Ireland only (NI Protocol).' },
+      { name: 'UDI', note: 'Not a legal requirement in the UK yet; planned in future legislation. Often present on labels anyway.' },
       { name: 'Storage Conditions', note: 'Recommended for temperature-sensitive devices.' },
       { name: 'Sterility Type', note: 'EO, radiation, or steam sterilisation method.' },
     ],
-    regulatoryMarks: ['UKCA', 'UK Responsible Person (UKRP)'],
+    regulatoryMarks: ['UKCA or CE', 'UK Responsible Person (UKRP)'],
     warnings: [
       'For use under the supervision of a qualified healthcare professional.',
       'Keep out of reach of children.',
       'Consult Instructions for Use (IFU) before operating.',
     ],
     countrySpecific: [
-      'UKCA mark mandatory for Great Britain market (England, Scotland, Wales).',
+      'UKCA or CE marking is needed for the Great Britain market. Northern Ireland follows its own rules.',
       'UK Responsible Person must be based in the United Kingdom.',
-      'MHRA registration required via the online portal before placing on market.',
+      'Devices must be registered with the MHRA before they are placed on the market.',
     ],
   },
   {
@@ -78,30 +77,29 @@ const REGULATIONS = [
     framework: 'MDR 2017 / Medical Devices Rules',
     summary: "India's Medical Devices Rules 2017 mandate registration with CDSCO. Labels must include storage conditions, manufacturing license numbers, and local importer details.",
     requiredFields: [
-      { name: 'Device Name', note: 'As per CDSCO registration certificate.' },
+      { name: 'Device Name', note: 'Name of the medical device (Rule 44).' },
       { name: 'Manufacturer', note: 'Name, address, and country of origin.' },
       { name: 'Manufacturing License No.', note: 'Manufacturing License issued by CDSCO.' },
       { name: 'Import License No.', note: 'Import License number for imported devices.' },
       { name: 'Lot Number', note: 'Batch or Serial number for traceability.' },
-      { name: 'Storage Conditions', note: 'Specific temperature and humidity conditions.' },
-      { name: 'Expiry Date', note: 'Mandatory — format DD/MM/YYYY.' },
-      { name: 'Warnings', note: 'Hazard warnings in English and Hindi (for retail devices).' },
+      { name: 'Storage Conditions', note: 'Storage and handling conditions, if the device needs special storage.' },
+      { name: 'Expiry Date', note: 'Manufacture and expiry dates (Rule 44). Some stable non-sterile devices may not need an expiry date.' },
+      { name: 'Warnings', note: 'Warnings and single-use indication, where relevant (Rule 44).' },
     ],
     optionalFields: [
-      { name: 'UDI', note: 'Encouraged under India UDI roadmap; mandatory from 2026.' },
+      { name: 'UDI', note: 'Planned under the Indian UDI system from a date set by CDSCO. Not a label rule today.' },
       { name: 'Net Quantity', note: 'Number of units or volume per package.' },
       { name: 'Importer Details', note: 'Indian importer name and address (for imported devices).' },
     ],
-    regulatoryMarks: ['Manufacturing License No.', 'Import License No.', 'CDSCO Registration'],
+    regulatoryMarks: ['Manufacturing License No.', 'Import License No.'],
     warnings: [
-      'To be sold by retail on the prescription of a Registered Medical Practitioner only.',
       'Store in a cool and dry place.',
       'Keep away from direct sunlight.',
     ],
     countrySpecific: [
-      'CDSCO registration mandatory under Medical Devices Rules 2017.',
-      'Labeling must comply with Schedule II of MDR 2017.',
-      'Hindi labeling required for devices sold at retail level.',
+      'Medical devices need a manufacturing or import licence under Medical Devices Rules 2017.',
+      'Label contents are listed in Rule 44 of MDR 2017.',
+      'Import licence number is needed on imported devices.',
     ],
   },
   {
@@ -109,16 +107,16 @@ const REGULATIONS = [
     authority: 'PMDA',
     fullName: 'Pharmaceuticals and Medical Devices Agency',
     framework: 'PMDEA / Notification 169',
-    summary: "Japan requires a Marketing Authorization Holder (MAH) to be a Japan-registered entity. All clinical safety labels must be provided in Japanese for local healthcare use.",
+    summary: "Japan requires a Marketing Authorization Holder (MAH) in Japan, and the label text must be in Japanese.",
     requiredFields: [
-      { name: 'Device Name', note: 'Must include Japanese trade name.' },
-      { name: 'MAH', note: 'Japan-registered Marketing Authorization Holder.' },
-      { name: 'UDI', note: 'GS1-standard barcode as per PMDA traceability rule.' },
+      { name: 'Device Name', note: 'Name of the device (PMD Act Article 63).' },
+      { name: 'MAH', note: 'Name and address of the Marketing Authorization Holder in Japan.' },
+      { name: 'UDI', note: 'GS1-standard barcode. Expected on many devices; check the current notification for your device class.' },
       { name: 'Japanese-language label', note: 'Instructions and warnings in Japanese language.' },
-      { name: 'Lot Number', note: 'Traceability number (ロット番号).' },
-      { name: 'Expiry Date', note: 'Format: YYYY年MM月DD日.' },
-      { name: 'Manufacturer', note: 'Name of foreign manufacturer and Japanese MAH.' },
-      { name: 'Warnings', note: 'Safety warnings in Japanese (警告事項).' },
+      { name: 'Lot Number', note: 'Manufacturing or lot number (ロット番号).' },
+      { name: 'Expiry Date', note: 'Required only for devices designated by the Minister of Health, Labour and Welfare.' },
+      { name: 'Manufacturer', note: 'Manufacturer name; foreign manufacturer details are common practice.' },
+      { name: 'Warnings', note: 'Cautions and warnings in Japanese (警告事項).' },
     ],
     optionalFields: [
       { name: 'Storage Conditions', note: 'Storage temperature in Celsius; humidity conditions.' },
@@ -132,23 +130,23 @@ const REGULATIONS = [
       '添付の使用説明書を必ずお読みください。 (Read the attached Instructions for Use.)',
     ],
     countrySpecific: [
-      'MAH must hold PMDA license and be registered in Japan.',
+      'The MAH is the company in Japan that is responsible for placing the device on the market.',
       'All labeling, IFU, and packaging must be in Japanese language.',
-      'Shonin (承認) or Ninsho (認証) approval number must be displayed.',
+      'An approval (承認), certification (認証) or notification number is commonly shown on labels. In this app it is a minor practice check.',
     ],
   },
 ];
 
 // ── Comparison matrix data ───────────────────────────────────────────────────
 const MATRIX_ROWS = [
-  ['Unique Device ID (UDI)', true, true, false, true],
+  ['Unique Device ID (UDI)', true, false, false, true],
   ['Manufacturer Details', true, true, true, true],
   ['Batch / Lot Coding', true, true, true, true],
   ['Shelf Life / Expiry', true, true, true, true],
   ['Storage Constraints', false, false, true, false],
-  ['Regional Language', false, false, true, true],
+  ['Regional Language', false, false, false, true],
   ['Country-specific Mark', true, true, true, true],
-  ['Prescription Statement', true, false, true, false],
+  ['Prescription Statement', true, false, false, false],
 ];
 
 // ── What's new (live updates from the official regulator sites) ──────────────
@@ -363,7 +361,7 @@ export default function Regulations() {
   return (
     <div className="reg-site">
       <div className="utility-bar">
-        Regulatory Standards Index v8.4 &middot; Institutional Reference
+        Regulatory Reference &middot; Summary of label rules
       </div>
 
       <Navbar />
@@ -374,8 +372,8 @@ export default function Regulations() {
             <span className="text-xs-bold text-accent mb-4 block">Regulatory Reference Library</span>
             <h1 className="text-h1 mb-8">Medical Device Label Standards.</h1>
             <p className="text-lead opacity-70 max-w-2xl">
-              Deterministic labeling requirements across 4 global jurisdictions.
-              Our rulesets are synchronized with FDA, MHRA, CDSCO, and PMDA databases.
+              Labeling requirements for 4 jurisdictions, summarised from FDA, MHRA, CDSCO and PMDA sources.
+              This page is a study aid and is not legal advice. Always check the regulator&apos;s own website.
             </p>
           </div>
         </div>
@@ -499,7 +497,7 @@ export default function Regulations() {
         <div className="swiss-grid mb-20">
           <div className="col-span-6">
             <h2 className="text-h2 mb-6">Cross-Jurisdiction Matrix</h2>
-            <p className="text-lead opacity-60">Global alignment of mandatory labeling fields across 4 national frameworks.</p>
+            <p className="text-lead opacity-60">Which label items each country requires, as far as this app has confirmed. A dash means not required, or not confirmed.</p>
           </div>
         </div>
         <div className="swiss-grid mb-20">
@@ -551,10 +549,10 @@ export default function Regulations() {
               </thead>
               <tbody>
                 {[
-                  ['USA', 'UDI, Rx Only', 'FDA 510(k)/PMA clearance reference required'],
-                  ['UK', 'UKCA, UKRP', 'UK Responsible Person mandatory for non-UK manufacturers'],
-                  ['India', 'License Numbers, CDSCO', 'Hindi labeling required for retail; CDSCO registration mandatory'],
-                  ['Japan', 'MAH', 'Full Japanese-language labeling and PMDA MAH license required'],
+                  ['USA', 'UDI, Rx Only', 'UDI on most devices; Rx statement on prescription devices'],
+                  ['UK', 'UKCA or CE, UKRP', 'UK Responsible Person for manufacturers outside the UK'],
+                  ['India', 'License Numbers', 'Manufacturing or import licence number on the label'],
+                  ['Japan', 'MAH', 'Japanese-language label and the MAH in Japan'],
                 ].map(([country, mark, req], i) => (
                   <tr key={i} className="border-b border-hairline-light hover:bg-white transition-all">
                     <td className="py-6 font-bold">{country}</td>
