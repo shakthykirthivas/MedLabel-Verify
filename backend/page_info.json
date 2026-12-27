@@ -20,18 +20,6 @@
           "note": "Name and place of business of manufacturer or distributor."
         },
         {
-          "name": "Warnings",
-          "note": "Specific federal law restriction statements."
-        },
-        {
-          "name": "Expiry Date",
-          "note": "Required where shelf-life is a critical factor."
-        },
-        {
-          "name": "Lot Number",
-          "note": "Batch or serial number for traceability."
-        },
-        {
           "name": "Rx Only",
           "note": "Prescription statement for prescription devices (21 CFR 801.109)."
         },
@@ -52,6 +40,18 @@
         {
           "name": "Country of Origin",
           "note": "Optional but recommended for import/export."
+        },
+        {
+          "name": "Warnings",
+          "note": "No general FDA label rule confirmed; many devices carry specific warnings."
+        },
+        {
+          "name": "Expiry Date",
+          "note": "Carried in the UDI production identifier where applicable (21 CFR 801.20)."
+        },
+        {
+          "name": "Lot Number",
+          "note": "Carried in the UDI production identifier where applicable (21 CFR 801.20)."
         }
       ],
       "regulatoryMarks": [
@@ -77,10 +77,6 @@
       "summary": "Post-Brexit, the UK follows its own MDR 2002 framework. Devices must carry a UKCA or CE mark (CE is still accepted in Great Britain for now) and list a UK Responsible Person for manufacturers based outside the UK.",
       "requiredFields": [
         {
-          "name": "Device Name",
-          "note": "Common or trade name."
-        },
-        {
           "name": "Manufacturer",
           "note": "Full name and registered business address."
         },
@@ -99,10 +95,6 @@
         {
           "name": "Lot Number",
           "note": "Batch or serial number, where applicable."
-        },
-        {
-          "name": "Warnings",
-          "note": "Hazard and precautionary statements in English."
         }
       ],
       "optionalFields": [
@@ -117,6 +109,14 @@
         {
           "name": "Sterility Type",
           "note": "EO, radiation, or steam sterilisation method."
+        },
+        {
+          "name": "Device Name",
+          "note": "Common or trade name. Not scored in this app (no rule confirmed)."
+        },
+        {
+          "name": "Warnings",
+          "note": "No general rule confirmed here; follow the instructions for use."
         }
       ],
       "regulatoryMarks": [
@@ -150,20 +150,12 @@
           "note": "Name, address, and country of origin."
         },
         {
-          "name": "Manufacturing License No.",
-          "note": "Manufacturing License issued by CDSCO."
-        },
-        {
-          "name": "Import License No.",
-          "note": "Import License number for imported devices."
+          "name": "Manufacturing or import licence no.",
+          "note": "Manufacturing licence number, or import licence number for imported devices (Rule 44). One of them is enough."
         },
         {
           "name": "Lot Number",
           "note": "Batch or Serial number for traceability."
-        },
-        {
-          "name": "Storage Conditions",
-          "note": "Storage and handling conditions, if the device needs special storage."
         },
         {
           "name": "Expiry Date",
@@ -186,11 +178,14 @@
         {
           "name": "Importer Details",
           "note": "Indian importer name and address (for imported devices)."
+        },
+        {
+          "name": "Storage Conditions",
+          "note": "Storage and handling conditions, only if the device needs special storage (Rule 44)."
         }
       ],
       "regulatoryMarks": [
-        "Manufacturing License No.",
-        "Import License No."
+        "Manufacturing or import licence no."
       ],
       "warnings": [
         "Store in a cool and dry place.",
@@ -218,10 +213,6 @@
           "note": "Name and address of the Marketing Authorization Holder in Japan."
         },
         {
-          "name": "UDI",
-          "note": "GS1-standard barcode. Expected on many devices; check the current notification for your device class."
-        },
-        {
           "name": "Japanese-language label",
           "note": "Instructions and warnings in Japanese language."
         },
@@ -232,14 +223,6 @@
         {
           "name": "Expiry Date",
           "note": "Required only for devices designated by the Minister of Health, Labour and Welfare."
-        },
-        {
-          "name": "Manufacturer",
-          "note": "Manufacturer name; foreign manufacturer details are common practice."
-        },
-        {
-          "name": "Warnings",
-          "note": "Cautions and warnings in Japanese (警告事項)."
         }
       ],
       "optionalFields": [
@@ -254,6 +237,18 @@
         {
           "name": "Sterility Statement",
           "note": "Required for sterile devices; optional otherwise."
+        },
+        {
+          "name": "UDI",
+          "note": "GS1-standard barcode. Expected on many devices; check the current notification for your device class."
+        },
+        {
+          "name": "Manufacturer",
+          "note": "Manufacturer name; foreign manufacturer details are common practice."
+        },
+        {
+          "name": "Warnings",
+          "note": "Cautions and warnings in Japanese (警告事項)."
         }
       ],
       "regulatoryMarks": [

@@ -46,7 +46,8 @@ def test_every_device_rule_name_is_handled():
     for device, countries in database.DEVICE_COUNTRY_FIELDS.items():
         for country, rules in countries.items():
             s = compliance.score_compliance(FIELDS, country, rules)
-            assert len(s["found"]) + len(s["missing"]) + len(s["manual_check"]) == len(rules)
+            kept = [r for r in rules if r not in compliance.NOT_A_LABEL_RULE.get(country, ())]
+            assert len(s["found"]) + len(s["missing"]) + len(s["manual_check"]) == len(kept)
 
 
 @pytest.fixture()
@@ -64,7 +65,8 @@ def upload(client, **data):
 def test_upload_with_device_uses_device_rules(client):
     body = upload(client, device="Thermometer")
     assert body["device"] == "Thermometer"
-    assert body["compliance"]["UK"]["required"] == database.DEVICE_COUNTRY_FIELDS["Thermometer"]["UK"]
+    uk = [r for r in database.DEVICE_COUNTRY_FIELDS["Thermometer"]["UK"] if r != "UDI"]   # UDI is no UK label rule
+    assert body["compliance"]["UK"]["required"] == uk
 
 
 def test_device_name_is_case_insensitive(client):
