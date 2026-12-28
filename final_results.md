@@ -1,8 +1,8 @@
-# Final accuracy on the real app (2026-12-24)
+# Final accuracy on the real app (2026-12-27)
 
 Every sample was sent through the same code as the live site (`POST /upload`).
 
-Labels scanned: 12 of 12   Best-match country accuracy: 11/12 (92%)   Text read by - llamaparse: 12   Total time: 198s
+Labels scanned: 12 of 12   Best-match country accuracy: 11/12 (92%)   Text read by - llamaparse: 12   Total time: 8s
 
 | Field | On label | Correct | Wrong | Missed | Spurious | Accuracy | Recall | Precision |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
